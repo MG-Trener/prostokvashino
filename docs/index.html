@@ -178,8 +178,38 @@ p{font-size:16px;font-weight:750;margin:10px 0;line-height:1.42}
 #cloudStatus{font-weight:800;color:#456227}
 #cloudStatus.warn{color:#9e4316}
 #cloudMsg{color:#963912}
-</style><link rel="stylesheet" href="village.css?v=14"></head>
+</style><link rel="stylesheet" href="village.css?v=15"></head>
 <body>
+<section id="welcome" aria-label="Вход в игру">
+ <article class="panel intro">
+  <div class="coverArt"><img id="cover" alt="Семья и Эльза у дома на Рабочей, 5"></div>
+  <div class="entry">
+   <div class="kicker">Винное · Рабочая, 5</div>
+   <h1>Простоквашино</h1>
+   <div class="loadLine"><span role="status" id="loadingText">Загружаем карту…</span><b id="pct">0%</b></div>
+   <progress id="progressBar" max="100" value="0" aria-label="Загрузка игры"></progress>
+   <button id="retryLoad" hidden class="btn full">Загрузить снова</button>
+   <form id="startForm" hidden>
+    <div id="nameGroup">
+     <label for="playerName">Как вас зовут?</label>
+     <input id="playerName" maxlength="24" autocomplete="off" required placeholder="Имя или ник" spellcheck="false">
+     <div id="savedNames"></div>
+    </div>
+    <div id="codeGroup" hidden>
+     <label for="enterCode">Личный код</label>
+     <input id="enterCode" type="password" maxlength="64" autocomplete="off" spellcheck="false" placeholder="43 символа">
+    </div>
+    <p id="playerHint"></p>
+    <p id="startError" role="alert"></p>
+    <button id="enterGame" type="submit" class="btn full green">Начать игру</button>
+    <button id="switchMode" type="button" hidden>У меня есть личный код</button>
+   </form>
+   <noscript>Включите JavaScript, чтобы играть.</noscript>
+  </div>
+ </article>
+</section>
+
+<main id="playArea" inert>
 <canvas id="map" aria-label="Карта Винного. Стрелки — перемещение, плюс и минус — масштаб, Home — к дому."></canvas>
 <div id="shade"></div><div id="pins"></div><div id="names"></div>
 <button id="speech" data-act="talk:bubble" hidden></button>
@@ -201,4 +231,6 @@ p{font-size:16px;font-weight:750;margin:10px 0;line-height:1.42}
 <a id="credits" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a>
 <div id="toast" class="panel" role="status" hidden></div>
 <dialog id="panel" class="panel"><button class="close" aria-label="Закрыть" data-act="close">×</button><div id="body"></div></dialog>
-<script src="map.js?v=14"></script><script src="art.js?v=14"></script><script src="view.js?v=14"></script><script src="family.js?v=14"></script><script src="year.js?v=14"></script><script src="puzzles.js?v=14"></script><script src="backup.js?v=14"></script><script src="world.js?v=14"></script><script src="results.js?v=14"></script><script src="cinema.js?v=14"></script><script src="activities.js?v=14"></script><script src="pictures.js?v=14"></script><script src="field.js?v=14"></script><script src="walk.js?v=14"></script><script src="routines.js?v=14"></script><script src="actors.js?v=14"></script><script src="talk.js?v=14"></script><script src="yard.js?v=14"></script><script src="yardArt.js?v=14"></script><script src="elsa.js?v=14"></script><script src="game.js?v=14"></script><script src="cloud.js?v=14"></script></body></html>
+</main>
+<script src="welcome.js?v=15"></script>
+<script defer src="map.js?v=15"></script><script defer src="art.js?v=15"></script><script defer src="view.js?v=15"></script><script defer src="family.js?v=15"></script><script defer src="year.js?v=15"></script><script defer src="puzzles.js?v=15"></script><script defer src="backup.js?v=15"></script><script defer src="world.js?v=15"></script><script defer src="results.js?v=15"></script><script defer src="cinema.js?v=15"></script><script defer src="activities.js?v=15"></script><script defer src="pictures.js?v=15"></script><script defer src="field.js?v=15"></script><script defer src="walk.js?v=15"></script><script defer src="routines.js?v=15"></script><script defer src="actors.js?v=15"></script><script defer src="talk.js?v=15"></script><script defer src="yard.js?v=15"></script><script defer src="yardArt.js?v=15"></script><script defer src="elsa.js?v=15"></script><script defer src="game.js?v=15"></script><script defer src="cloud.js?v=15"></script></body></html>

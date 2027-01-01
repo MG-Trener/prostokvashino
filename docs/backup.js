@@ -29,6 +29,7 @@ function checkedSave(data){
  if(s.reel>9||s.reel===2||s.gardenStart>s.stats.crop||s.seedWeek>Math.ceil(s.day/7)||s.rideWeek>Math.ceil(s.day/7))throw Error('film')
  if(s.plots.length!==3||s.friends.length!==6||new Set(s.invited).size!==s.invited.length||s.pies>3||s.energy>6||[s.oven,s.orchard,s.table,s.bench].some(v=>v>1))throw Error('length')
  s.stats=Object.fromEntries(Object.keys(yearData().stats).map(k=>{if(!validInt(s.stats?.[k]))throw Error('stat');return [k,s.stats[k]]}))
+ if(typeof data.playerName==='string'&&data.playerName.length<=24&&!/[<>]/.test(data.playerName))s.playerName=data.playerName
  checkYard(s)
  return s
 }

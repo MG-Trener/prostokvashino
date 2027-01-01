@@ -1,19 +1,13 @@
 // The downloadable version is local-only. Only the published game talks to Neon.
-if(location.origin==='https://mg-trener.github.io' && location.pathname.startsWith('/prostokvashino/')){
- cloud=playerStore()
- cloud.start()
-}
-
-function playerStore(){
+function playerStore(slot){
  const url='https://br-fancy-silence-bhjpbbss-saves.compute.c-10.eu-central-1.aws.neon.tech/save'
- const slot='prostokvashino.profile.v1'
  const valid=t=>typeof t==='string'&&/^[\w-]{43}$/.test(t)
  function create(){
   const bytes=crypto.getRandomValues(new Uint8Array(32))
   return {token:btoa(String.fromCharCode(...bytes)).replaceAll('+','-').replaceAll('/','_').slice(0,43),
     revision:null,progress:null,job:null,dirty:false}
  }
- let player, last=null, running=null, retry, delay=3000, status='', warning=false, switching=false
+ let player, last=null, running=null, retry, delay=3000, status='', warning=false
  const unsaved=()=>player.job||player.dirty
  function setStatus(text,warn=false){
   status=text;warning=warn
@@ -114,7 +108,7 @@ function playerStore(){
  }
  function save(){
   if(changed()){toast('Изменения в другой вкладке. Повторите ход.');return}
-  player.progress=structuredClone(state);player.dirty=true;persist();run()
+  player.progress={...structuredClone(state),playerName:welcomeScreen.name};player.dirty=true;persist();run()
  }
  async function reset(){
   if(changed())return
@@ -132,11 +126,11 @@ function playerStore(){
   else {ready();toast('Начали заново')}
  }
  function rowUI(){
-  return row('profile:open','people','Профиль игрока','<span id="cloudStatus" class="'+(warning?'warn':'')+'">'+status+'</span>')
+  return row('profile:open','people','Профиль · '+welcomeScreen.name,'<span id="cloudStatus" class="'+(warning?'warn':'')+'">'+status+'</span>')
  }
  function profile(){
-  show(title('people','Профиль игрока')+'<p>День '+state.day+' · <span id="cloudStatus" class="'+(warning?'warn':'')+'" role="status">'+status+'</span></p>'+
-   '<p>На этом устройстве игра откроется сама. Для входа на другом устройстве сохраните личный код. У кого есть код, тот может продолжить или удалить вашу партию.</p>'+
+  show(title('people','Профиль · '+welcomeScreen.name)+'<p>День '+state.day+' · <span id="cloudStatus" class="'+(warning?'warn':'')+'" role="status">'+status+'</span></p>'+
+   '<p>На этом устройстве выберите своё имя на заставке. Для входа на другом устройстве сохраните личный код. У кого есть код, тот может продолжить или удалить вашу партию.</p>'+
    btn('profile:code','Мой код','green')+btn('profile:switch','Сменить игрока')+
    btn('profile:sync','Проверить сохранение')+btn('reset','Начать заново')+btn('close','Вернуться в игру'))
  }
@@ -146,15 +140,12 @@ function playerStore(){
    btn('profile:copy','Скопировать код','green')+btn('profile:open','Скрыть код'))
   $('#myCode').value=player.token
  }
- function choose(){
-  if(unsaved()){run();return show(title('book','Дождитесь сохранения')+'<p>Для смены игрока нужна связь с облаком.</p>'+btn('profile:open','К профилю'))}
-  show(title('people','Сменить игрока')+(player.revision?
-   '<p>Сначала сохраните свой код. На этом устройстве останется только новый профиль. Для возврата к прежней партии понадобится её код.</p>'+btn('profile:code','Мой код'):'')+
-   '<p>Чтобы продолжить свою игру, введите код.</p><input id="enterCode" class="playerCode" type="password" autocomplete="off" spellcheck="false" maxlength="64" aria-label="Код игрока" placeholder="Личный код"><p id="cloudMsg" role="status"></p>'+
-   btn('profile:login','Войти по коду','green')+btn('profile:new','Создать другой профиль')+btn('profile:open','Отмена'))
+ async function retrieve(token){
+  try{return await call(token)}
+  catch(e){throw Error(e.message==='404'?'Профиль не найден. Проверьте код и сделайте первый ход на исходном устройстве.':'Не удалось открыть профиль. Проверьте соединение.')}
  }
  async function action(act){
-  if(changed()||switching)return
+  if(changed())return
   if(act==='open')profile()
   if(act==='code')showCode()
   if(act==='copy'){
@@ -162,24 +153,8 @@ function playerStore(){
    try{await navigator.clipboard.writeText(field.value);msg.textContent='Код скопирован'}
    catch{field.select();msg.textContent='Скопируйте выделенный текст'}
   }
-  if(act==='switch')choose()
+  if(act==='switch')location.reload()
   if(act==='sync')await run(true)
-  if(act==='new')show(title('people','Новый игрок?')+'<p>Начнётся отдельная игра с первого дня. Прежнюю партию можно открыть по её коду.</p>'+btn('profile:create','Создать профиль','green')+btn('profile:switch','Назад'))
-  if(act==='create'||act==='login'){
-   if(unsaved())return choose()
-   const p=create(), prev=player
-   if(act==='login'){
-    const msg=$('#cloudMsg')
-    p.token=$('#enterCode').value.trim()
-    if(!valid(p.token)){msg.textContent='Проверьте код. В нём 43 символа.';return}
-    switching=true;msg.textContent='Ищем сохранение…'
-    try{Object.assign(p,await call(p.token))}
-    catch(e){msg.textContent=e.message==='404'?'Профиль не найден. Сначала сделайте ход на первом устройстве.':'Не удалось открыть профиль. Попробуйте ещё раз.';return}
-    finally{switching=false}
-    if(!dlg.open||msg!==$('#cloudMsg')||prev!==player||changed()||unsaved())return
-   }
-   player=p;persist();apply();ready();toast('Профиль открыт · день '+state.day)
-  }
  }
  function start(){
   player=create()
@@ -190,7 +165,7 @@ function playerStore(){
   addEventListener('online',()=>run(true))
   addEventListener('pageshow',e=>{if(e.persisted){changed();run(true)}})
   document.addEventListener('visibilitychange',()=>{if(!document.hidden){changed();run(true)}})
-  run(true)
+  return run(true)
  }
- return {start,save,reset,row:rowUI,action}
+ return {retrieve,start,save,reset,row:rowUI,action}
 }

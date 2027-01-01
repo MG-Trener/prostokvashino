@@ -332,6 +332,7 @@ cv.onpointerup=e=>{
 }
 cv.onwheel=e=>{e.preventDefault();if(walk||yard||flock)return;zoom(Math.exp(clamp(-e.deltaY*.002,-.48,.48)),e.clientX,e.clientY)}
 document.addEventListener('keydown',e=>{
+ if(welcomeScreen.open)return
  if(walk){if(e.key==='Escape'||e.key==='Enter'||e.key===' '){e.preventDefault();endScene()}return}
  if($('#panel').open)return
  if(flock){
@@ -351,6 +352,7 @@ document.addEventListener('keydown',e=>{
 let lastFrame=0
 function paint(t){
  requestAnimationFrame(paint)
+ if(welcomeScreen.open){if(dirty){drawMap();ctx.drawImage(bg,0,0,W,H)}return}
  if(!dirty&&t-lastFrame<(walk?30:trip?45:40))return
  tickVillage(t);tickFlock(t)
  if(walk)tickScene(t);else ambient(t)
