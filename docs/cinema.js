@@ -63,8 +63,8 @@ function visit(){
  if(!filmReady())return reelPanel()
  const j=step(),i=Math.min(3,frames())
  let task=''
- if(j===0)task=btn('film:take','Взять семена бесплатно','green')
- if(j===2||j===7)task=btn('film:take',j===2?'Показать урожай':'Угостить всех','green')
+ if(j===0)task=picker('film:take')+btn('film:take','Взять семена бесплатно','green')
+ if(j===2||j===7)task=picker('film:take')+btn('film:take',j===2?'Показать урожай':'Угостить всех','green')
  if(j===3)return raceStart()
  if(j===4||j===5)task=lampPrices.map((c,n)=>row('film:light:'+n,n?'people':'wood',n?'Позвать соседей':'Сделать стойки в гараже',amounts(c))).join('')
  if(j===6)return bakeStart()

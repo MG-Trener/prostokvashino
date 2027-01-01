@@ -96,7 +96,7 @@ function drawLife(t){
    if(p.k===walk?.actor.k)continue
    const [u,v]=project(p.x,p.y)
    if(u<-95||u>W+95||v<0||v>H+110)continue
-   actorAt(p.k,u,v,z*p.w,still?0:p.clock,still?'idle':p.hello?'chat':p.mode,p.face,p.hello?1-p.hello/1.9:p.cycle)
+   actorAt(p.k,u,v,z*p.w,still?0:p.clock,still?'idle':p.hello?'chat':p.mode,p.face,p.hello?1-p.hello/7.4:p.cycle)
   }
   for(const [x,y,k,w] of household().slice(3,9)){
    const [u,v]=project(x,y)
@@ -104,6 +104,7 @@ function drawLife(t){
    const pet=art[family[k][3]],phase=t*.0012+k*7
    const w1=z*w,h=w1*pet.height/pet.width
    const owner=petsNow.get(k),moving=!still&&owner?.moving&&!walk&&!dlg.open
+   if(flock&&k===3)continue
    if(k===8){
     for(let j=0;j<=8;j++){
      const [a,b]=project(-1+(x+1)*j/8,10+(y-10)*j/8+.32*Math.sin(j*.4))
@@ -120,6 +121,7 @@ function drawLife(t){
    ctx.restore()
   }
   for(let [i,[x,y]] of animals.entries()){
+   if(flock||fed(9)&&hyp(x,y)<25)continue
    let f=t*.001+i*3,[u,v]=project(x+(still?0:Math.sin(f)*1.2),y+(still?0:Math.sin(f*.74)*.6))
    if(u<-40||u>W+40||v<-40||v>H+60)continue
    ctx.save();ctx.translate(u,v);ctx.scale(Math.cos(f)>0?1:-1,1)
@@ -163,6 +165,7 @@ function updateNames(){
   const button=tagsById.get(act)
   if(button&&!button.hidden)preferBelow=button.classList.contains('below')
   const opts=preferBelow?[base,top]:[top,base]
+  if(!pet)opts.push(base+2*h+3,top-2*h-3)
   for(let cy of opts)for(let dx of [0,half*.58,-half*.58]){
    let cx=clamp(u+dx,half+4,W-half-4)
    if(cy<h||cy>H-h)continue
@@ -182,7 +185,7 @@ function updateNames(){
    if(el.title!==tip)el.title=tip
    if(el.textContent!==text)el.textContent=text
    if(el.hidden)el.hidden=false
-   el.classList.toggle('below',cy===base)
+   el.classList.toggle('below',cy>=base)
    return
   }
  }

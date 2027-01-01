@@ -9,7 +9,8 @@ function world(x,y){return [(x-W/2)/z+x0,(y-H/2)/z/aspect()+y0]}
 function frameChange(){dirty=true;x0=clamp(x0,-1770,1080);y0=clamp(y0,-1750,1510)}
 function resize(){
  W=cv.width=innerWidth;H=cv.height=innerHeight;compact=W<800
- ctx.imageSmoothingEnabled=false;frameChange()
+ ctx.imageSmoothingEnabled=false;frameChange();if(yard&&!walk){yardFocus();renderCells()}
+ if(flock)flockFocus()
 }
 const startZoom=()=>Math.min(16,Math.max(6,Math.min(W/(compact?59:102),H/62)))
 function focusAt(x,y,zoom=startZoom()){
@@ -40,7 +41,7 @@ function runs(arr,step,cb){
  }
 }
 const bg=document.createElement('canvas'),g=bg.getContext('2d'), mini=$('#mini')
-function atlas(c){
+function atlas(c,flowers=[]){
  const t=c.getContext('2d');t.setTransform(.081,0,0,.061,147,115)
  t.fillStyle='#bbd878';t.fillRect(-2000,-2000,4000,4000)
  for(let a of geo.woods)line(t,a,'#6fa458',0,true)
@@ -48,6 +49,7 @@ function atlas(c){
  for(let [n,a] of geo.rivers)line(t,a,'#4399b5',24)
  for(let [n,w,a] of geo.roads)line(t,a,'#fff2bb',20)
  for(let [i,x,y] of geo.buildings){t.fillStyle=i%2?'#b96836':'#744c33';t.fillRect(x-7,y-7,17,18)}
+ for(let id of flowers){const [,x,y]=flowerHouse(id);t.fillStyle='#f83680';t.fillRect(x-28,y-36,56,72)}
 }
 atlas(mini)
 const decor=[
@@ -165,14 +167,9 @@ function drawMap(){
   if(inView(8,46))obj(14,44,'ural',5,3.8)
   if(inView(-59,-104))obj(-63,-105,'bike',4.7,3.5)
   if(matter()>4&&inView(-221,-263))obj(-221,-263,'bench',5,3)
+  yardLandscape(rect,oval,stroke,obj,inView)
   if(inView(0,0,65)){
    fence([[-5,10.2],...a.slice(3),...a.slice(0,3),[-8.7,5.6]])
-   ;[[9,-13,10,8],[12,-21,10,6],[11,-3,9,6]].forEach(([x,y,w,h],i)=>{
-    let p=state.plots[i]
-    if(p&&state.day<p.due){rect(x,y,w,h,'#a75b30');for(let j=0;j<w-1;j+=1.5)rect(x+j+.5,y+1,.6,h-2,'#92bd3a')}
-    else garden(x,y,w,h)
-    if(p&&state.day>=p.due)obj(x+w/2,y+h/2,'food',3,3)
-   })
    if(matter()>0)for(let n=0;n<9;n++)flowers(23+n*1.1,3,grass,8)
 
    if(matter()>11)obj(36,-5,'food',4,4)
@@ -228,12 +225,15 @@ function drawMap(){
  }
  if(!plan&&z>1.6){
   for(let [x,y,w] of trees){oval(x+w*.14,y,w*.55,w*.33,'#34642d55');oval(x+w*.36,y-.8,w*.6,w*.44,'#39713944')}
+  // Keep landmarks legible even when roadside trees overlap their foundations.
   objects.sort((a,b)=>a.y-b.y)
   for(let {x,y,k,w,h} of objects){
    if(k.startsWith('house')||k==='shed'){rect(x-w*.43+.4,y-w*.54,w*.97,w*.57,'#334b2a55');rect(x-w*.43,y-.8,w*.87,1,'#4a672d88')}
    else if(!k.startsWith('tree')&&!k.startsWith('pine'))oval(x,y,w*.45,w*.16,'#34522666')
    stamp(x,y,k,w,h)
   }
+  for(let id of state.flowers){const [,x,y]=flowerHouse(id);if(inView(x,y))stamp(x,y+4,'flowers',8,3.8)}
+  for(const [i,[,img,[x,y]]] of villageWorks.entries())if(built(i)&&inView(x,y))stamp(x,y,img,10,7.5)
  }
  if(!plan)seasonColors()
  drawLabels()
@@ -241,7 +241,7 @@ function drawMap(){
 }
 
 function drawLabels(){
- if(walk){$('#pins').innerHTML='';return}
+ if(walk||yard||flock){$('#pins').innerHTML='';return}
  let labels=[],busy=[]
  const el=$('#pins')
  function tag(x,y,text,type,action,offset=0){
@@ -277,7 +277,8 @@ function drawLabels(){
 }
 let pointers=new Map(),moved=false,start,dist
 cv.onpointerdown=e=>{
- if(walk)return
+ if(walk||yard)return
+ if(flock){cv.setPointerCapture(e.pointerId);steerDog(e);return}
  cv.setPointerCapture(e.pointerId);pointers.set(e.pointerId,[e.clientX,e.clientY]);start=[e.clientX,e.clientY];moved=pointers.size>1;dist=null
 }
 function hit(x,y){
@@ -289,6 +290,7 @@ function hit(x,y){
  return res
 }
 cv.onpointermove=e=>{
+ if(flock){if(cv.hasPointerCapture(e.pointerId))steerDog(e);return}
  let x=e.clientX,y=e.clientY,p=pointers.get(e.pointerId)
  if(!p){cv.style.cursor=hit(x,y)||!plan&&residentAtPoint(x,y)?'pointer':'grab';return}
  pointers.set(e.pointerId,[x,y])
@@ -298,7 +300,7 @@ cv.onpointermove=e=>{
 }
 cv.onpointercancel=e=>pointers.delete(e.pointerId)
 cv.onpointerup=e=>{
- if(walk)return
+ if(walk||yard||flock)return
  pointers.delete(e.pointerId);cv.style.cursor='grab'
  if(moved)return
  if(trip)return endTrip()
@@ -317,19 +319,27 @@ cv.onpointerup=e=>{
   if(hyp(u+63,v+107)<2.8)return outings('ride')
   if(hyp(u+1,v-9.7)<2.5)return familyScreen(8)
   if(u>22&&u<36&&v>-15&&v<-1)return familyScreen(10)
-  if(u>7&&u<22&&v>-22&&v<4)return beds()
+  if(u>10&&u<23&&v>-21&&v<4)return openYard()
+  if(hyp(u-12,v-4)<2.1&&!closedReason('gather'))return review('gather')
+  if(hyp(u+12,v-4)<3&&!closedReason('chop'))return review('chop')
 
-  for(let [a,b] of animals)if(hyp(u-a,v-b+1)<1.6)return toast('Ко-ко! Курица охраняет грядки от червяков.')
+  for(let [a,b] of animals)if(!(fed(9)&&hyp(a,b)<25)&&hyp(u-a,v-b+1)<1.6)return familyScreen(9)
 
  }
  let b=hit(x,y)
  if(b)return place(b)
  if(plan||z<=2.5){plan=false;showMode();focusAt(u,v,Math.max(5,startZoom()*.7))}
 }
-cv.onwheel=e=>{e.preventDefault();if(walk)return;zoom(Math.exp(clamp(-e.deltaY*.002,-.48,.48)),e.clientX,e.clientY)}
+cv.onwheel=e=>{e.preventDefault();if(walk||yard||flock)return;zoom(Math.exp(clamp(-e.deltaY*.002,-.48,.48)),e.clientX,e.clientY)}
 document.addEventListener('keydown',e=>{
  if(walk){if(e.key==='Escape'||e.key==='Enter'||e.key===' '){e.preventDefault();endScene()}return}
  if($('#panel').open)return
+ if(flock){
+  if(e.key==='Escape')stopFlock()
+  else if(e.key.startsWith('Arrow')){e.preventDefault();flock.keys.add(e.key)}
+  return
+ }
+ if(yard){if(e.key==='Escape')exitYard();return}
  if(e.key==='Escape')return dismissField()
  if(e.key==='Enter'&&field&&field.kind!=='board'&&e.target===document.body)return fieldAction('here')
  let dir={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]}[e.key]
@@ -342,13 +352,13 @@ let lastFrame=0
 function paint(t){
  requestAnimationFrame(paint)
  if(!dirty&&t-lastFrame<(walk?30:trip?45:40))return
- tickVillage(t)
+ tickVillage(t);tickFlock(t)
  if(walk)tickScene(t);else ambient(t)
  lastFrame=t
  if(dirty)drawMap()
  ctx.drawImage(bg,0,0,W,H)
  if(!matchMedia('(prefers-reduced-motion: reduce)').matches||trip)drawMoving(t)
- drawLife(t);updateNames();evening(t);highlightSite(t)
+ yardMotion(t);drawLife(t);drawFlock();updateNames();speechBubble();evening(t);highlightSite(t)
  if(plan||trip||z<2||matchMedia('(prefers-reduced-motion: reduce)').matches)return
  let [a,b]=project(3.6,-12.5)
  if(a>-60&&a<W+40&&b>-80&&b<H+90){

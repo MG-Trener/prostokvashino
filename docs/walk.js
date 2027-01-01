@@ -21,7 +21,7 @@ const journey={
  table:'Идёт во двор',bench:'Идёт к крыльцу',orchard:'Идёт в сад'
 }
 const taskScene={
- gather:[1,'pick','Собирает овощи',[12,-5]],harvest:[1,'pick','Наполняет корзины',[15,-9]],
+ gather:[1,'pick','Забирает овощи',[11,5]],harvest:[1,'pick','Наполняет корзины',[11,5]],
  chop:[0,'hammer','Разбирает доски',[-10,5]],lumber:[0,'hammer','Готовит доски',[-10,5]],
  table:[0,'hammer','Сколачивает стол',[2,8]],bench:[0,'hammer','Мастерит скамейку',[20,9]],
  oven:[0,'hammer','Чинит печь',[1,5]],pies:[4,'cook','Печёт пирог',[1,5]],
@@ -33,9 +33,26 @@ const taskScene={
 function sceneFor(act){
  const [,op,num]=act.split(':'),i=Number(num)
  const make=(k,job,label,to,face=1)=>{
-  if(k<3&&away(k))k=1
-  const actor=cast().find(a=>a.k===k)
+  const actor=helperFor(act,k)
   return {actor,job,label,to:to.slice(0,2),face}
+ }
+ if(act.startsWith('village:flowers:')&&flowerHouse(i)&&!state.flowers.includes(i)&&state.stars&&state.food>=2){
+  const [,x,y]=flowerHouse(i)
+  return make(3,'water','Разбивает цветник',[x-1.7,y+4])
+ }
+ if(act==='talk:work'&&state.request){
+  const [,,label,,to,job,c]=requests[state.request.i]
+  if(canPay(c))return make(3,job,label,to)
+ }
+ if(act.startsWith('village:make:')&&villageWorks[i]){
+  const [name,,to,price,c]=villageWorks[i]
+  if(!built(i)&&state.stars>=price&&canPay(c))return make(0,'hammer',name,to)
+ }
+ if(yard&&act.startsWith('yard:')&&tiles[i]&&['build','pick','sow'].includes(op)){
+  const [x,y]=tiles[i],build=op==='build'
+  const a=make(build?0:1,build?'hammer':op==='pick'?'pick':'water',build?'Работает в огороде':op==='pick'?'Собирает урожай':'Сажает семена',[x-1.6,y+1])
+  a.actor=crew(act,1).find(p=>p.k===yard.pick)||a.actor
+  return a
  }
  const beside=([x,y],distance=3)=>[x-distance,y+.65]
  if(act.startsWith('confirm-')||act.startsWith('share-')){
@@ -44,14 +61,13 @@ function sceneFor(act){
   const [,,c,,,limit]=actions()[id]
   if(closedReason(id)||!canPay(c)||limit&&state[id]>=limit||id==='help'&&(state.energy>=maxEnergy()||state.today.includes('help')))return
   let [k,job,label,to]=def
-  if(k===0&&away(0))k=5
   if(!to){const [x,y]=aim('job',id);to=[x,y+(id==='water'?0:5)]}
   return {...make(k,job,label,to),journey:journey[regions[id]||id]}
  }
  if(act.startsWith('care')){
   let n=Number(act.slice(4));if(fed(n)||away(n)||!canPay(workCost(n))||n===11&&state.energy===maxEnergy())return
   if(n<3)return [make(0,'hammer','Ищет доски',[-9,5]),make(1,'pick','Собирает овощи',[13,-6]),make(2,'draw','Рисует приглашения',[1,8])][n]
-  let k=n===11||n===12?0:n>=9?1:away(2)?1:2
+  let k=n===11||n===12?0:n>=9?1:2
   return make(k,['pet','pet','pet','pet','pet','pet','pick','pet','steam','hammer'][n-3],
    ['Играет с Эльзой','Гладит Мура','Играет с Мафином','Зовёт Черныша','Чешет Кузьму','Наливает воду Рэксу','Собирает яйца','Кормит свиней','Топит баню','Готовит машину'][n-3],
    n===12?[-9,5]:n===11?[1,-17]:n===10?[22,-4]:n===9?[8,-14]:beside(household()[n],2.5))
@@ -67,7 +83,7 @@ function sceneFor(act){
  if(act.startsWith('year:')&&['sow','feed','plot'].includes(op)){
   let p=state.plots[i]
   if(op==='plot'&&(!p||p.due>state.day)||op==='feed'&&(!p||p.due<=state.day||state.heart<3)||op==='sow'&&(p||!canPay(seedCost())))return
-  return make(1,op==='plot'?'pick':'water',{sow:'Сажает семена',plot:'Снимает урожай',feed:'Удобряет грядку'}[op],[[11,-6],[14,-16],[13,2]][i])
+  return make(1,op==='plot'?'pick':'water',{sow:'Сажает семена',plot:'Снимает урожай',feed:'Удобряет грядку'}[op],tiles[p?.cell??freeCell()])
  }
  if(act.startsWith('spot:take:')&&walking()&&activeSpots().some(s=>s.i===i))
   return make(2,'chat',incidents[spots[i].k][1], [spots[i].x,spots[i].y])
@@ -134,7 +150,8 @@ function beginScene(act){
  if(!scene)return false
  const path=stepsFor(scene)
  if(path.a.length<2)return false
- const out=clamp(780+path.len*50,1100,3150),work=1680,back=path.len>55?0:760
+ const quick=act.startsWith('yard:')
+ const out=quick?850:clamp(780+path.len*50,1100,3150),work=quick?870:1680,back=quick||path.len>55?0:760
  walk={...scene,act,path,start:performance.now(),out,work,back,total:out+work+back,
   camera:[x0,y0,z,plan],phase:'',p:path.a[0],f:0}
  dlg.close();dismissField();plan=false;showMode();pointers.clear()
@@ -148,11 +165,12 @@ function beginScene(act){
 }
 function endScene(commit=true){
  if(!walk)return
- let {act,camera}=walk;walk=null
+ let {act,camera,actor}=walk;walk=null
  ;[x0,y0,z,plan]=camera;showMode()
  document.body.classList.toggle('performing',false)
  $('#doing').hidden=true;dirty=true
- if(commit)executeAction(act)
+ if(commit){lastHelper=actor.k;executeAction(act)}
+ if(yard){yardFocus();renderCells()}
 }
 function tickScene(t){
  let a=walk,ms=Math.max(0,t-a.start),{out,work,back,path}=a

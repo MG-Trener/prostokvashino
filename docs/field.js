@@ -28,7 +28,7 @@ function useSite(id){
  if(regions[id])state.today.push('work'+regions[id])
 }
 const sites=()=>({
- garden:[17,-6,'Огород'],garage:[-11,1,'Гараж'],oven:[1,2,'Печь'],school:[school[1],school[2],'Школа'],
+ garden:[12,5,'Овощи'],garage:[-11,1,'Гараж'],oven:[1,2,'Печь'],school:[school[1],school[2],'Школа'],
  table:[2,8,'Стол'],orchard:[26,6,'Сад'],bench:[20,9,'Скамейка'],shop:[shop[1],shop[2],'Магазин'],
  bus:[stopB[1],stopB[2],'Остановка'],water:[...riverside,'Берег'],help:[-7,12,'Соседи']
 })
@@ -90,7 +90,7 @@ function fieldAction(cmd,arg){
  if(kind==='bond'){
   if(state.today.includes('friend'+id))return bonds()
   const prize=state.friends[id]===2?[0,4,4,4]:villagers[id][4]
-  return show(title('person'+id,villagers[id][0])+'<p>'+tales[id][state.friends[id]%3]+'</p>'+row('year:friend:'+id,'heart','Сделать вместе',displayChange([1],prize))+btn('close','Вернуться на карту'))
+  return show(title('person'+id,villagers[id][0])+'<p>'+tales[id][state.friends[id]%3]+'</p>'+picker('year:friend:'+id)+row('year:friend:'+id,'heart','Сделать вместе',displayChange([1],prize))+btn('close','Вернуться на карту'))
  }
  if(kind==='guest')return meet('p'+id,id)
  if(kind==='family')return familyScreen(id)

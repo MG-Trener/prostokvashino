@@ -4,7 +4,7 @@ const read=f=>fs.readFileSync(__dirname+'/docs/'+f,'utf8')
 let ctx={console,assert,performance,document:{addEventListener:(k,f)=>ctx.clickHandler=f,createElement(){return {toDataURL:()=>"art",getContext(){return new Proxy({},{get:(o,k)=>k==="getImageData"?()=>({data:new Uint8ClampedArray(16)}):()=>{}})}}}},localStorage:{getItem:()=>null,setItem(k,v){this.value=v}},innerWidth:1200,innerHeight:800,addEventListener(){},requestAnimationFrame(){},clearTimeout(){},setTimeout(){},matchMedia:()=>({matches:false})}
 ctx.document.querySelector=()=>({addEventListener(){},close(){},showModal(){},getContext:()=>new Proxy({},{get:(o,k)=>k==="getImageData"?()=>({data:new Uint8ClampedArray(16)}):()=>{}}),classList:{toggle(){}},style:{},insertAdjacentHTML(){},setAttribute(){}})
 ctx.document.body=ctx.document.querySelector()
-let src=['map','art','view','family','year','puzzles','backup','world','results','cinema','activities','pictures','field','walk','routines','actors','game'].map(n=>read(n+'.js')).join('\n').replace(/init\(\)\s*$/,'')
+let src=['map','art','view','family','year','puzzles','backup','world','results','cinema','activities','pictures','field','walk','routines','actors','talk','yard','yardArt','elsa','game'].map(n=>read(n+'.js')).join('\n').replace(/init\(\)\s*$/,'')
 let tests=`
 resize();resetSpots();goHome();drawMap();update()
 let realWrite=write
@@ -117,6 +117,79 @@ console.log('OK: 32 work scenes, family, deliveries, film, skip, cancellation an
 
 
 write=verifyWrite
+// New and legacy gardens share slots. Idle talk must never mutate saves.
+state=fresh();resetSpots();syncVillage()
+let helpers=new Set()
+for(let i=0;i<6;i++){
+ const c=crew('invite'+i,2)
+ assert.ok(c.every(a=>!away(a.k)&&a.k!==guestKeys[i]))
+ helpers.add(c[0].k)
+}
+assert.ok(helpers.size>=3)
+assert.equal(crew('care1',1)[0].k,1)
+assert.ok(!crew('confirm-table',0).some(a=>a.k===2))
+const unchanged=JSON.stringify(state)
+x0=0;y0=0;z=11
+for(let i=0;i<120&&!rumour;i++)tickVillage(i*200)
+assert.ok(rumour&&conversation)
+assert.equal(JSON.stringify(state),unchanged)
+talkAction('accept')
+const promised=state.request.i
+state=checkedSave(JSON.parse(JSON.stringify(state)))
+assert.equal(state.request.i,promised)
+sleep(0);assert.equal(state.request.i,promised)
+talkAction('work');assert.ok(state.favours.includes(promised));assert.equal(state.request,null)
+const delivered=JSON.stringify(state)
+talkAction('work');assert.equal(JSON.stringify(state),delivered)
+assert.throws(()=>checkedSave({day:1,request:{a:0,b:4,i:60}}))
+assert.throws(()=>checkedSave({day:1,hives:[0],scare:[0]}))
+assert.throws(()=>checkedSave({day:1,hose:[3,10]}))
+assert.throws(()=>checkedSave({day:1,hose:[3,4,5,6]}))
+assert.throws(()=>checkedSave({day:1,flowers:[-1]}))
+assert.throws(()=>checkedSave({day:1,plots:[{s:0,k:0,cell:1,due:1},{s:1,k:0,cell:1,due:2},null]}))
+assert.equal(checkedSave({day:3,plots:[{s:0,k:0,due:2},null,null]}).plots[0].cell,4)
+state=fresh();resetSpots();openYard()
+yardAction('sow',3,0);yardAction('sow',4,1)
+assert.equal(state.food,0)
+yardAction('tool','hose');extendHose(3);extendHose(5);extendHose(4);extendHose(5);extendHose(4)
+assert.deepEqual(yard.line,[3,4])
+irrigate();irrigate()
+assert.equal(state.plots[1].due,2)
+assert.equal(state.today.filter(t=>t==='watered').length,1)
+state=checkedSave(JSON.parse(JSON.stringify(state)))
+sleep(0);openYard();assert.equal(state.hose.length,0)
+yardAction('build',5,'scare');assert.equal(state.wood,0)
+yardAction('pick',3);yardAction('pick',4);yardAction('pick',4)
+assert.equal(state.stars,2);assert.equal(state.food,12)
+assert.equal(state.stats.crop,2);exitYard()
+state.wood=30;state.heart=30
+villageAction('make',0);assert.equal(hoseLimit(),7);assert.equal(state.stars,0)
+state.stars=15;state.food=45
+for(let j=1;j<=3;j++){sleep(0);villageAction('make',j);villageAction('make',j)}
+assert.equal(state.projects.length,4)
+const house=geo.buildings.find(b=>flowerHouse(b[0]))
+villageAction('flowers',house[0]);villageAction('flowers',house[0])
+assert.equal(state.flowers.length,1);assert.equal(state.stars,0)
+state=checkedSave(JSON.parse(JSON.stringify(state)))
+assert.equal(state.flowers[0],house[0]);assert.equal(bonusFood(3),1)
+for(let d=1;d<=112;d++){
+ state={...fresh(),day:d};resetSpots();openYard()
+ const source=pumpFor(d)
+ yardAction('sow',source,1);yardAction('tool','hose');extendHose(source);irrigate()
+ assert.ok(checkedSave(state).plots[0].wet)
+ exitYard();startFlock()
+ let time=10
+ for(let [x,y] of [...flock.hens.map(h=>h.base),coopDoor]){
+  targetDog(x,y)
+  for(let i=0;i<100&&flock;i++)tickFlock(time+=50)
+ }
+ assert.equal(flock,null);assert.ok(fed(9));assert.equal(state.food,4)
+ startFlock();finishFlock();assert.equal(state.food,4)
+}
+state=fresh();resetSpots()
+console.log('OK: helpers, dialogue persistence, crop bonuses, 4 village buildings, flowers, irrigation and flock in 112 days.')
+
+
 // Verify old saves, map actions, choice limits, and the whole optional film.
 state=checkedSave({day:4,food:12})
 assert.equal(state.reel,0)

@@ -73,3 +73,70 @@ body:has(#guide:not([hidden]),#receipt:not([hidden]),#toast:not([hidden]),#trip:
 #roster button{min-width:108px}
 #roster small{max-width:92px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 @media(max-width:799px){#roster button{min-width:0;width:min(29vw,101px);padding:0 3px}#roster small{max-width:min(20vw,76px)}}
+/* Day-to-day interaction stays on the map. */
+#speech{position:fixed;translate:-50% -100%;width:195px;text-align:left;border:2px solid #513624;background:#fffdf1;color:#4b3120;border-radius:18px;box-shadow:0 4px 0 #57341b55;line-height:1.24;padding:10px 12px;z-index:2;font-size:14px;overflow-wrap:anywhere}
+#speech b{display:block;color:#26633e;font-size:12px;margin-bottom:3px}
+#speech:after{content:"";position:absolute;bottom:-8px;left:calc(50% + var(--tail) - 8px);width:12px;height:12px;background:inherit;transform:rotate(45deg);border:solid #513624;border-width:0 2px 2px 0}
+.crew{display:flex;align-items:center;gap:12px;margin:10px 0;color:#714626;font-weight:900}
+.crew select{font:inherit;color:var(--ink);flex:1;min-width:0;background:#fffaf0;border:2px solid #ba854e;padding:7px;border-radius:10px}
+.pin.farmPin,.gardenHead button:last-child,.gardenFoot .flow{background:#29684a;color:white}
+.pin.farmPin{font-size:14px;border-color:#3c3522;box-shadow:0 3px 0 #492b1d90;padding:7px 12px}
+.townLink{color:#286540}
+#yard,#cells{display:none}
+.gardening:not(.performing) #cells{display:block;position:fixed;inset:0;pointer-events:none;touch-action:none}
+.gardening:not(.performing) #yard{display:block;position:fixed;left:50%;translate:-50%;bottom:14px;width:min(640px,97vw);padding:8px 10px;font-size:14px}
+.gardening :is(#quest,#cinema,#showQuest,#nav,#roster,#overview,#mapEvents,#controls,#names,#pins,#credits){display:none}
+.gardening #map{cursor:default}
+#cells button{position:absolute;translate:-50% -50%;pointer-events:auto;touch-action:none;border:1px solid #ffe8a882;display:grid;align-content:center;justify-content:center}
+#cells button:hover,#cells button:focus-visible,#cells .next{box-shadow:inset 0 0 0 3px #ffdf59;background:#fbec861f}
+#cells .linked{box-shadow:inset 0 0 0 3px #5aeaff}
+#cells button.crop{align-content:end;padding-bottom:5px}
+#cells span{color:white;background:#522b19a6;font-size:14px;font-weight:1000;border-radius:12px;padding:3px 6px;pointer-events:none}
+#cells .crop span{background:#325032ed}
+#cells .linked span{background:#005e79}
+.tools{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.tools button{min-width:0;border:2px solid #d3a166;border-radius:12px;background:#ffe5a6;padding:4px 0}
+.tools button[aria-pressed=true]{border-color:#3c4123;background:#ffbf38;box-shadow:inset 0 2px 1px #fff4b7,inset 0 -3px #ec9024}
+.tools b,.tools small{display:block;font-weight:900;font-size:13px;line-height:1.22}
+.tools small img,.instructions img{width:15px;height:15px}
+.instructions{text-align:center;font-size:14px;line-height:1.24;min-height:39px;padding:1px}
+.gardenHead,.gardenFoot{display:flex;align-items:center;justify-content:space-between;gap:4px}
+.gardenFoot{padding:5px 0 2px}
+.gardenHead button,.gardenFoot button{padding:5px 11px;background:#f5d699;font-weight:900;border-radius:9px}
+.gardenHead{position:fixed;bottom:calc(100% + 5px);width:100%;left:0;background:#fff5d8;border-radius:14px;border:2px solid var(--edge);padding:4px 6px}
+@media(max-width:620px){
+ .pin.farmPin{font-size:12px;padding:6px 8px}
+ .gardening:not(.performing) #yard{padding:6px 4px;bottom:7px}
+ .tools{gap:2px}
+ .tools button{border-radius:9px;padding:4px 0;border-width:1px}
+ .tools button>img{height:23px;width:23px}
+ .tools b,.tools small{font-size:clamp(9px,2.45vw,12px);overflow-wrap:anywhere}
+ .tools small img{width:11px;height:11px}
+ .gardenHead,.gardenFoot,.instructions{font-size:12px}
+ .gardenFoot button,.gardenHead button{padding:6px}
+ #cells span{font-size:12px}
+}
+@media(max-height:620px) and (min-width:521px){
+ .gardening #bar{display:none}
+ .gardening:not(.performing) #yard{width:min(55vw,430px);left:auto;right:6px;translate:0;bottom:8px;padding:5px;font-size:12px}
+ .tools{grid-template-columns:repeat(4,1fr);gap:2px}
+ .tools b,.tools small{font-size:10px}
+ .tools button>img{height:21px;width:21px}
+ .gardenHead,.gardenFoot,.instructions{font-size:11px}
+ .gardenFoot button,.gardenHead button{padding:5px}
+ #cells span{font-size:10px}
+}
+#flockBar{display:none}
+.herding :is(#bar,#quest,#cinema,#showQuest,#nav,#roster,#overview,#mapEvents,#controls,#names,#pins,#credits,#toast){display:none}
+.herding #map{cursor:crosshair}
+.herding #flockBar{position:fixed;bottom:18px;left:50%;translate:-50% 0;width:min(530px,95vw);padding:9px 12px 13px;display:flex;align-items:center;gap:10px}
+#flockBar div{display:flex;align-items:center;gap:10px;flex:1}
+#flockBar small{font-size:13px;display:block}
+#flockBar button{background:var(--gold);padding:10px;font-size:14px;border-radius:11px}
+.flockPin{font-size:13px;padding:4px 8px;background:#ffe09c}
+@media(max-height:620px){.gardening #bar{display:none}.herding #flockBar{bottom:6px;padding:5px 8px 8px}#flockBar small{font-size:11px}}
+@media(max-width:799px){.flockPin{font-size:11px;padding:4px 6px;gap:4px}#receipt:not([hidden])~#controls{display:none}}
+#cells button.tapSource{border:0}
+#cells button.tapSource:hover{box-shadow:none}
+#speech{pointer-events:auto}
+@media(max-height:620px){.gardenHead{flex-wrap:wrap}}

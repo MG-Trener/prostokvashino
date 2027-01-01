@@ -73,7 +73,7 @@ function syncVillage(){
   if(!everyone.has(k))everyone.set(k,newResident(k))
  }
 }
-function resetVillage(){lifeDay=0;everyone.clear();petsNow.clear();streetTime=0;lastVillageTime=null}
+function resetVillage(){resetTalk();exitYard(false);stopFlock(false);lifeDay=0;everyone.clear();petsNow.clear();streetTime=0;lastVillageTime=null}
 function present(k){return lifeDay===state.day?everyone.get(k):null}
 function residentPosition(p,key){
  const a=present(key)
@@ -244,17 +244,4 @@ function tickPets(dt){
 function livePet(row){
  const pet=petsNow.get(row[2])
  return pet?[pet.x,pet.y,...row.slice(2)]:row
-}
-function greetNeighbours(){
- for(let a of everyone.values()){
-  if(!a.leg||a.hello||a.clock<(a.cooldown||0))continue
-  for(let b of everyone.values()){
-   if(a===b||!b.leg||b.hello||b.clock<(b.cooldown||0))continue
-   if(hyp(a.x-b.x,a.y-b.y)>4.8||Math.abs(a.x-b.x)<2.8||a.face===b.face||a.face*(b.x-a.x)<0)continue
-   for(const p of [a,b]){
-    p.hello=1.9;p.cooldown=p.clock+30000;p.resume=p.activity;p.activity='Здоровается'
-   }
-   break
-  }
- }
 }

@@ -1,12 +1,11 @@
 const key='vinnoe.family.v1'
-const fresh=()=>({...yearData(),...reelData(),evening:false,used:[],day:1,energy:5,food:2,wood:2,heart:0,pies:0,table:0,invited:[],won:false,orchard:0,bench:0,oven:0,log:['День 1. Алексей, Наталья и Алиса решили устроить праздник на Рабочей, 5. Даже куры вызвались помочь.']})
+const fresh=()=>({...yearData(),...reelData(),...yardData(),evening:false,used:[],day:1,energy:5,food:2,wood:2,heart:0,pies:0,table:0,invited:[],won:false,orchard:0,bench:0,oven:0,log:['День 1. Алексей, Наталья и Алиса решили устроить праздник на Рабочей, 5. Даже куры вызвались помочь.']})
 let cloud=null
 let state=fresh(),saveOK=true
 try{let s=JSON.parse(localStorage.getItem(key));if(s)state=checkedSave(s)}catch{saveOK=false}
 const dlg=$('#panel'),body=$('#body'),costKeys=['energy','food','wood','heart']
 const maxEnergy=()=>5+state.bench
 const complete=()=>state.pies>=3&&state.table&&state.invited.length>=4
-const ready=()=>state.energy<1?'rest':complete()?'party':'jobs'
 const resIcons=['bolt','food','wood','heart'],resNames=['Силы','Продукты','Доски','Дружба']
 const svg=(k,w=22)=>'<svg width="'+w+'" height="'+w+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+({
  gear:'<path d="m10 2 4 0 .7 2.6 2.1 1.2 2.6-.6 2 3.5-1.9 2v2.6l1.9 2-2 3.5-2.6-.6-2.1 1.2L14 22h-4l-.7-2.6-2.1-1.2-2.6.6-2-3.5 1.9-2v-2.6l-1.9-2 2-3.5 2.6.6 2.1-1.2Z"/><circle cx="12" cy="12" r="3.3"/>',
@@ -30,14 +29,14 @@ function write(log){
 }
 function update(){
  syncVillage()
- atlas(mini);
+ atlas(mini,state.flowers);
  $('#bar').innerHTML='<button id="brand" class="panel flex" data-act="home">'+icon('house0',53)+'<div><b>Простоквашино</b><small>'+svg('pin',14)+'Винное · '+timeOfYear()+'</small></div></button>'+
  '<div class="panel" id="stock">'+costKeys.map((k,i)=>'<button data-act="stock" title="'+resNames[i]+'">'+icon(resIcons[i],29)+state[k]+(i===0?'<span>/'+maxEnergy()+'</span>':'')+'</button>').join('')+'</div>'+
  '<div class="flex"><div class="flex panel" id="time">'+icon('sun',37)+'<div>День '+state.day+'<small>'+(weekday()+' · '+homeTime())+'</small></div><button aria-label="Завершить день" class="btn blue" title="Завершить день" data-act="rest">'+icon('moon',21)+'Завершить день</button></div><button aria-label="Настройки" title="Настройки" class="square panel" data-act="settings">'+svg('gear',25)+'</button></div>'
  let goals=[['pie','Испечь пироги',state.pies,3,'do-pies'],['table','Собрать стол',state.table,1,'do-table'],['people','Позвать гостей',state.invited.length,4,'people']]
  $('#mission').innerHTML='<div class="cap">'+(state.won?'Праздник удался!':'Алексей · Наталья · Алиса')+'</div><h2>Праздник во дворе</h2>'+goals.map(([k,t,v,m,a])=>'<button class="check '+(v>=m?'done':'')+'" data-act="'+a+'">'+icon(k,27)+t+'<b>'+(v>=m?'✓':v+'/'+m)+'</b></button>').join('')+
- btn(complete()?'party':ready(),complete()?(state.won?'Вспомнить праздник':'Начать праздник!'):state.energy?'Выбрать дело':'Отдохнуть',complete()?'green':'')
- yearHUD();reelHUD();roster();dirty=true
+ nextIdea()
+ yearHUD();$('#mission').insertAdjacentHTML('beforeend','<button class="yearLink townLink" data-act="village:list">Винное · '+state.projects.length+'/4 построек · ★ '+state.stars+'</button>');reelHUD();roster();dirty=true
 }
 function fold(value){$('#quest').hidden=value;$('#showQuest').hidden=!value}
 function init(){
@@ -59,10 +58,10 @@ const villagers=[
  ['Соня','капитан дворовой команды','Мы уже придумали эстафету. Пока выигрывает курица. Она не знает, где финиш.','Разметить дорожки',[0,0,0,2]]
 ]
 const actions=()=>jobList({
- harvest:['food','Заполнить погреб',[3],[0,9],'Наталья собрала запасы, а Алиса подписала все банки, даже пустые.'],
+ harvest:['food','Заполнить погреб',[3],[0,9],'Дома собрали запасы и подписали все банки, даже пустые.'],
  lumber:['wood','День в мастерской',[3],[0,0,9+3*Number(earned(9,0))],'В гараже теперь аккуратные стопки досок. Рэкс лично пересчитал каждую.'],
  volunteer:['people','Помочь всей улице',[3],[0,0,0,9],'Соседи вместе расчистили дорожки, поправили заборы и выпили целый самовар чая.'],
- gather:['food','Собрать урожай',[1],[0,3,0,0],'С грядок у дома собрали целую корзину. Огурец в форме утки оставили на выставку.'],
+ gather:['food','Забрать овощи',[1],[0,3,0,0],'Забрали корзину свежих овощей у огорода. Огурец в форме утки оставили на выставку.'],
  chop:['wood','Разобрать доски',[1],[0,0,3+Number(earned(9,0)),0],'Нашли сухие доски в сарае у дома. Паук переехал на соседнюю полку.'],
  pies:['pie','Испечь пирог',[1,state.oven?1:2],[0,0,0,1],'Пирог на подоконнике! Дежурить у окна вызвалась самая голодная курица.',3],
  table:['table','Собрать стол',[2,0,5],[0,0,0,2],'Во дворе появился большой стол. На проверку прочности пришли все куры.',1],
@@ -108,7 +107,7 @@ function shortage(c){
 function meet(id,k){
  let [n,role,text,task,gain]=villagers[k],done=state.invited.includes(id)
  show(title('person'+k,n)+currentTask(guestKeys[k])+'<div class="cap">'+role+'</div><p>«'+(done?'Увидимся на Рабочей, 5! Я уже запомнил'+([1,2,5].includes(k)?'а':'')+' дорогу.':text)+'»</p>'+
- (done?btn('people','Другие гости'):('<p class="muted">Помогите и пригласите в гости на Рабочую, 5.</p>'+row('invite'+k,'heart',task,displayChange([1],gain))))+btn('visit'+k,'Показать на карте','green'))
+ (done?btn('people','Другие гости'):('<p class="muted">Помогите и пригласите в гости на Рабочую, 5.</p>'+picker('invite'+k)+row('invite'+k,'heart',task,displayChange([1],gain))))+btn('visit'+k,'Показать на карте','green'))
 }
 function invite(k){
  if(state.invited.includes('p'+k))return
@@ -128,7 +127,7 @@ function place(b){
  show(title(k=='shop'?'food':k=='shed'?'shed':'house'+(1+id%5),addr||head)+
  '<p class="muted">'+(plan?'Контур из OpenStreetMap. ':'')+Math.round(hyp(x,y))+' м по прямой от Рабочей, 5</p>'+
  (role?item(role):'<p>'+villagers[who][0]+' '+(state.invited.includes('p'+who)?'уже в списке гостей.':'заходит сюда по пути к вашему дому.')+'</p>'+row('meet'+who,'person'+who,'Поговорить',villagers[who][1]))+
- btn('goto'+id,'Рассмотреть вблизи','green')+btn('locate','Назад к дому'))
+ flowersRow(id)+btn('goto'+id,'Рассмотреть вблизи','green')+btn('locate','Назад к дому'))
 }
 const events=[
  ['elsa','Эльза встречает гостей','Юля и Михаил уже на подходе. Эльза встречает их у калитки с одной тапочкой. Где вторая?',['Попросить Эльзу поискать',[0,0,0,2]],['Позвать всех на чай',[0,2]]],
@@ -161,11 +160,11 @@ function openPanel(p){
   home:()=>title('house0','Рабочая, 5')+'<div class="cap">Семейный дом · село Винное</div><p>Наталья, Алексей и Алиса зовут гостей! Испеките три пирога, соберите стол и пригласите четверых родных и соседей. Спешить некуда.</p>'+row('family','family','Семья и питомцы','Помочь по хозяйству')+(complete()?btn('party',state.won?'Вспомнить праздник':'Устроить праздник!','green'):'')+row('year:hub','sun','Четыре сезона','Путь к семейному альбому')+item('pies')+item('table')+row('people','people','Позвать гостей',Math.min(4,state.invited.length)+' из 4')+btn('locate','Показать дом','green'),
   shift:()=>title('hammer','Большое дело')+'<p>Семья посвящает полдня одному занятию. Это удобно для крупных проектов.</p>'+['harvest','lumber','volunteer'].map(item).join('')+btn('field:list','Все дела'),
   jobs:()=>title('list','Дела у дома')+'<p class="muted">Выберите место, затем нажмите зелёную метку на карте. В огороде, гараже и школе можно поработать один раз за день. На одно место выбирайте обычное или большое дело.</p>'+(state.won?row('shift','hammer','Большое дело','Сделать за раз работу на три силы'):'')+row('film:market','people','Обмен у калитки','Без затрат сил · Осталось '+swapsLeft())+row('year:hub','sun','Занятия на сегодня','Главы, огород, поручения и игры')+(state.won?['gather','chop','mural','help']:['gather','chop','pies','table','mural','help']).map(item).join('')+item('water')+item('bus')+row('farm','barn','Хозяйство','Собрать яйца или отдохнуть')+row('people','people','Пригласить гостей','Помочь и позвать в гости')+btn('rest','Завершить день','blue'),
-  build:()=>title('hammer','Мастерская')+'<p>Улучшения останутся во дворе на Рабочей, 5. Для праздника хватит одного стола.</p>'+['table','bench','orchard','oven','chop'].map(item).join(''),
+  build:()=>title('hammer','Мастерская')+projectRow()+row('yard:open','hive','Разметить огород','Посевы, полив и постройки')+'<p>Улучшения останутся во дворе на Рабочей, 5. Для праздника хватит одного стола.</p>'+['table','bench','orchard','oven','chop'].map(item).join(''),
   people:()=>title('people','Родные и соседи')+'<p class="muted">Выберите гостя и найдите зелёную метку. Ждём всех на Рабочей, 5! Приглашено '+state.invited.length+' из 6.</p>'+row('year:bonds','heart','Укрепить дружбу')+row('spot:ride','ural','Алексей и Степан','Вечерние мотопрогулки')+villagers.map(([n,r,,task,g],i)=>row('meet'+i,'person'+i,n,state.invited.includes('p'+i)?'✓ В списке гостей':r+' · '+amounts(g,true))).join(''),
   diary:()=>title('book','Семейный дневник')+(cloud?cloud.row():'')+row('year:album','book','Альбом семьи',matter()+' из 16 страниц')+row('year:backup','list','Сохранить игру в файл')+row('year:restore','book','Загрузить из файла')+(cloud?'':'<p class="muted">'+(saveOK?'Игра сохраняется в этом браузере автоматически.':'Браузер не разрешил сохранить игру. Прогресс доступен до закрытия страницы.')+'</p>')+state.log.map(t=>'<p class="log">'+t+'</p>').join(''),
   stock:()=>title('food','Запасы дома')+['Возвращаются каждое утро. Нужны для работы.','Собирайте урожай и пеките пироги.','Ищите в сарае. Из них можно делать мебель.','Помогайте жителям. Три сердца можно обменять на одну силу.'].map((t,i)=>row(['rest','jobs','build','people'][i],resIcons[i],resNames[i]+' · '+state[costKeys[i]],t)).join('')+item('help'),
-  settings:()=>title('book','Об игре')+(cloud?cloud.row():'')+'<p>«Простоквашино» — семейное название Винного. Семья и питомцы взяты из жизни. Диалоги, события и остальные соседи придуманы для игры.</p><p>В «Делах» выбирайте зелёные метки. Звёздочка отмечает бонус дня. В списке можно наметить маршрут. Маршрут отменяется по × или Esc. После подтверждения герой пойдёт к месту работы. Чтобы сразу увидеть результат, нажмите «Пропустить» или Esc. Нажимайте на дома, жителей и грядки. Перетаскивайте карту и меняйте масштаб колёсиком, кнопками или двумя пальцами.</p><p class="muted">Дороги и 708 контуров построек — © OpenStreetMap contributors, ODbL. Адрес сверен по 2ГИС. Дворы, внешний вид построек, зелень и игровые роли условны. План показывает исходные контуры.</p>'+row('atlas','map','План Винного')+row('here','map','Показать контуры здесь')+row('places','house1','Места в селе')+row('diary','book','Сохранения и дневник')+btn('reset','Начать заново'),
+  settings:()=>title('book','Об игре')+(cloud?cloud.row():'')+'<p>«Простоквашино» — семейное название Винного. Семья и питомцы взяты из жизни. Диалоги, события и остальные соседи придуманы для игры.</p><p>Нажмите «Мой огород», выберите семена и клетку. Кнопка «Полив» позволяет протянуть шланг от капли к посевам. Пустите воду до конца дня. Звёзды за урожай нужны для построек в селе. Нажимайте на реплики жителей, чтобы услышать просьбы.</p><p>В «Делах» выбирайте зелёные метки. Звёздочка отмечает бонус дня. В списке можно наметить маршрут. Маршрут отменяется по × или Esc. После подтверждения герой пойдёт к месту работы. Чтобы сразу увидеть результат, нажмите «Пропустить» или Esc. Нажимайте на дома, жителей и грядки. Перетаскивайте карту и меняйте масштаб колёсиком, кнопками или двумя пальцами.</p><p class="muted">Дороги и 708 контуров построек — © OpenStreetMap contributors, ODbL. Адрес сверен по 2ГИС. Дворы, внешний вид построек, зелень и игровые роли условны. План показывает исходные контуры.</p>'+row('atlas','map','План Винного')+row('here','map','Показать контуры здесь')+row('places','house1','Места в селе')+row('diary','book','Сохранения и дневник')+btn('reset','Начать заново'),
   places:()=>title('map','Места в селе')+row('locate','house0','Рабочая, 5')+row('center','map','Центр Винного')+row('goto'+school[0],'book','Школа')+row('goto'+shop[0],'food','Магазин')+row('goto'+stopB[0],'people','Остановка')+row('spot:beach','car','Семейная поездка к реке')+row('river','tree1','Берег Бобровки')+item('water'),
   reset:()=>title('book','Начать заново?')+'<p>Дневник, запасы и все улучшения будут удалены.'+(cloud?' Это касается только текущего игрока на всех его устройствах. Отменить сброс нельзя.':'')+'</p>'+btn('close','Продолжить игру','green')+btn('restart','Сбросить прогресс')
  }
@@ -176,6 +175,8 @@ document.addEventListener('click',e=>{
  let act=e.target.closest('[data-act]')?.dataset.act
  if(!act)return
  if(walk){if(act==='skip')endScene();return}
+ if(flock)return stopFlock()
+ if(yard&&!act.startsWith('yard:'))exitYard()
  if(act.startsWith('life:')){dismissField();return act==='life:list'?villageList():showResident(Number(act.split(':')[1]))}
  if(act.startsWith('portrait:'))return locatePerson(Number(act.split(':')[1]))
  if(act.startsWith('film:'))$('#toast').hidden=true
@@ -183,9 +184,14 @@ document.addEventListener('click',e=>{
  if(!['in','out','fold','unfold'].includes(act))dismissField()
  if(cloud&&act.startsWith('profile:'))return cloud.action(act.slice(8))
  if(trip&&act!=='spot:end')return endTrip()
- if(!beginScene(act))executeAction(act)
+ if(!beginScene(act)){if(reduced()){const scene=sceneFor(act);if(scene)lastHelper=scene.actor.k}executeAction(act)}
 })
 function executeAction(act){
+ const [group,cmd,arg,extra]=act.split(':')
+ if(group==='flock')return startFlock()
+ if(group==='talk')return talkAction(cmd)
+ if(group==='yard')return yardAction(cmd,arg,extra)
+ if(group==='village')return villageAction(cmd,Number(arg))
  if(act.startsWith('film:'))return filmAction(act)
  if(act==='jobs')return jobsMap()
  if(act.startsWith('year:'))return yearAction(act)

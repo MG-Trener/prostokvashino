@@ -55,20 +55,20 @@ function resetSpots(){
 function addSpot(announce){
  let i=spots.length;if(i>=5)return
  const k=(state.day*5+i*7+7+(i>1?state.surprise:0))%incidents.length
- const nearby=[[-30,16],[24,32],[-58,-49],[35,-35]]
+ const nearby=[[-30,16],[30,26],[-58,-49],[35,-35]]
  let [x,y]=i===0?nearby[state.day%4]:k===9?riverside:k===8?[school[1],school[2]]:k===10?[shop[1],shop[2]]:k===4?[stopB[1],stopB[2]]:named[(state.day*5+i*7)%named.length].slice(1,3)
  if(spots.some(s=>hyp(s.x-x,s.y-y)<25)){
   let b=named.find(b=>spots.every(s=>hyp(s.x-b[1],s.y-b[2])>35))
   if(b){x=b[1];y=b[2]}
  }
  spots.push({x,y,k,i});dirty=true
- if(announce&&walking())toast('В селе что-то происходит! '+incidents[k][1]+' · На карте')
+ if(announce&&walking()&&!yard&&!flock)toast('В селе что-то происходит! '+incidents[k][1]+' · На карте')
 }
 const visitSlot=()=>state.evening?'walkpm':'walkam'
 const walking=()=>!state.today.includes(visitSlot())
 const activeSpots=()=>walking()?spots.filter(p=>!state.today.includes('spot'+p.i)):[]
 function spotList(){
- show(title('map','Что в селе?')+'<p>На прогулке можно выбрать одну встречу днём и ещё одну вечером. Пропускать их можно без потерь.</p>'+row('life:list','people','Кто чем занят?','Найти родных и соседей на карте')+row('film:open','camera','Кино во дворе',frames()+' из 4 кадров')+activeSpots().map(({i,x,y,k})=>row('spot:go:'+i,incidents[k][0],incidents[k][1],Math.round(hyp(x,y))+' м от дома · '+amounts(incidents[spots[i].k][4],true))).join('')+
+ show(title('map','Что в селе?')+talkRow()+row('flock:start','elsa','Собрать кур с Эльзой',fed(9)?'Тренировка':'Проведите кур к курятнику')+projectRow()+'<p>На прогулке можно выбрать одну встречу днём и ещё одну вечером. Пропускать их можно без потерь.</p>'+row('life:list','people','Кто чем занят?','Найти родных и соседей на карте')+row('film:open','camera','Кино во дворе',frames()+' из 4 кадров')+activeSpots().map(({i,x,y,k})=>row('spot:go:'+i,incidents[k][0],incidents[k][1],Math.round(hyp(x,y))+' м от дома · '+amounts(incidents[spots[i].k][4],true))).join('')+
  (!activeSpots().length?'<p class="muted">'+(walking()?'Пока тихо. Загляните позже!':state.evening?'Обе прогулки завершены. До завтра!':'Дневная прогулка завершена. Следующая — вечером.')+'</p>'+(!walking()&&!state.evening?btn('year:evening','Дождаться вечера'):''):'')+
  row('spot:stepan','ural','Дом Степана','47 м от семейного дома')+row('spot:ride','ural','Мотопрогулка','Два Алексея и Степан')+row('spot:beach','car','Семьёй на речку','Пикник и прогулка')+row('places','house1','Места в селе')+btn('atlas','План Винного'))
 }
@@ -116,7 +116,7 @@ function spotAction(act){
  if(!walking()||!s||state.today.includes('spot'+i))return spotList()
  let [id,t,d,b,g]=incidents[s.k]
  if(a==='go'){destination=-1;dlg.close();plan=false;showMode();focusAt(s.x,s.y,Math.min(10,startZoom()));return}
- if(a==='open')return show(title(id,t)+'<p>'+d+'</p>'+row('spot:take:'+i,id,b,amounts(g,true)+' · '+(state.evening?'Вечерняя':'Дневная')+' прогулка')+btn('close','Пройти мимо'))
+ if(a==='open')return show(title(id,t)+'<p>'+d+'</p>'+picker('spot:take:'+i)+row('spot:take:'+i,id,b,amounts(g,true)+' · '+(state.evening?'Вечерняя':'Дневная')+' прогулка')+btn('close','Пройти мимо'))
  if(a==='take'){let old=values();state.today.push('spot'+i,visitSlot());change([],g);write(t+' · '+b+'.');payoff(id,t,b+'. Встреча записана в семейном дневнике.',old,'spot:list','Встречи в селе')}
 }
 function route(a){
@@ -172,11 +172,15 @@ function ambient(t){
 function worldPins(tag){
  $('#cinema').hidden=!!trip
  if(trip)return
- fieldPins(tag);reelPin(tag)
+ fieldPins(tag);reelPin(tag);yardPins(tag)
+ if(state.request&&!field&&!plan){
+  const [,,t,k,[x,y]]=requests[state.request.i]
+  tag(x,y,icon(k,22)+t,'landmark jobTarget','talk:site',26)
+ }
  if(destination>=0){let {b}=requestInfo(destination);tag(b[1],b[2],'Поручение','talk task','year:letter:'+destination,12)}
  if(z>1.1)tag(stepan[1],stepan[2],icon('ural',24)+'Дом Степана','landmark','spot:stepan',plan?8:z*7.6)
  if(z>.5)tag(fellow[1],fellow[2],icon('bike',26)+'Дом соседа Алексея','landmark','spot:ride',plan?10:z*8)
  let open=activeSpots()
  for(let s of open)tag(s.x,s.y,icon(incidents[s.k][0],24),'surprise','spot:open:'+s.i,10)
- $('#mapEvents').innerHTML=icon('map',25)+'На карте <b>'+open.length+'</b>'
+ $('#mapEvents').innerHTML=icon('map',25)+'На карте <b>'+(pendingTalk()?'!':open.length)+'</b>'
 }
