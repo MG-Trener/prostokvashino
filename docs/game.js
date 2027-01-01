@@ -36,7 +36,7 @@ function update(){
  let goals=[['pie','Испечь пироги',state.pies,3,'do-pies'],['table','Собрать стол',state.table,1,'do-table'],['people','Позвать гостей',state.invited.length,4,'people']]
  $('#mission').innerHTML='<div class="cap">'+(state.won?'Праздник удался!':'Алексей · Наталья · Алиса')+'</div><h2>Праздник во дворе</h2>'+goals.map(([k,t,v,m,a])=>'<button class="check '+(v>=m?'done':'')+'" data-act="'+a+'">'+icon(k,27)+t+'<b>'+(v>=m?'✓':v+'/'+m)+'</b></button>').join('')+
  btn(complete()?'party':ready(),complete()?(state.won?'Вспомнить праздник':'Начать праздник!'):state.energy?'Выбрать дело':'Отдохнуть',complete()?'green':'')
- yearHUD();reelHUD();dirty=true
+ yearHUD();reelHUD();roster();dirty=true
 }
 function fold(value){$('#quest').hidden=value;$('#showQuest').hidden=!value}
 function init(){
@@ -164,7 +164,7 @@ function openPanel(p){
   people:()=>title('people','Родные и соседи')+'<p class="muted">Выберите гостя и найдите зелёную метку. Ждём всех на Рабочей, 5! Приглашено '+state.invited.length+' из 6.</p>'+row('year:bonds','heart','Укрепить дружбу')+row('spot:ride','ural','Алексей и Степан','Вечерние мотопрогулки')+villagers.map(([n,r,,task,g],i)=>row('meet'+i,'person'+i,n,state.invited.includes('p'+i)?'✓ В списке гостей':r+' · '+amounts(g,true))).join(''),
   diary:()=>title('book','Семейный дневник')+(cloud?cloud.row():'')+row('year:album','book','Альбом семьи',matter()+' из 16 страниц')+row('year:backup','list','Сохранить игру в файл')+row('year:restore','book','Загрузить из файла')+(cloud?'':'<p class="muted">'+(saveOK?'Игра сохраняется в этом браузере автоматически.':'Браузер не разрешил сохранить игру. Прогресс доступен до закрытия страницы.')+'</p>')+state.log.map(t=>'<p class="log">'+t+'</p>').join(''),
   stock:()=>title('food','Запасы дома')+['Возвращаются каждое утро. Нужны для работы.','Собирайте урожай и пеките пироги.','Ищите в сарае. Из них можно делать мебель.','Помогайте жителям. Три сердца можно обменять на одну силу.'].map((t,i)=>row(['rest','jobs','build','people'][i],resIcons[i],resNames[i]+' · '+state[costKeys[i]],t)).join('')+item('help'),
-  settings:()=>title('book','Об игре')+(cloud?cloud.row():'')+'<p>«Простоквашино» — семейное название Винного. Семья и питомцы взяты из жизни. Диалоги, события и остальные соседи придуманы для игры.</p><p>В «Делах» выбирайте зелёные метки. Звёздочка отмечает бонус дня. В списке можно наметить маршрут. Отмена по × или Esc. Нажимайте на дома, жителей и грядки. Перетаскивайте карту и меняйте масштаб колёсиком, кнопками или двумя пальцами.</p><p class="muted">Дороги и 708 контуров построек — © OpenStreetMap contributors, ODbL. Адрес сверен по 2ГИС. Дворы, внешний вид построек, зелень и игровые роли условны. План показывает исходные контуры.</p>'+row('atlas','map','План Винного')+row('here','map','Показать контуры здесь')+row('places','house1','Места в селе')+row('diary','book','Сохранения и дневник')+btn('reset','Начать заново'),
+  settings:()=>title('book','Об игре')+(cloud?cloud.row():'')+'<p>«Простоквашино» — семейное название Винного. Семья и питомцы взяты из жизни. Диалоги, события и остальные соседи придуманы для игры.</p><p>В «Делах» выбирайте зелёные метки. Звёздочка отмечает бонус дня. В списке можно наметить маршрут. Маршрут отменяется по × или Esc. После подтверждения герой пойдёт к месту работы. Чтобы сразу увидеть результат, нажмите «Пропустить» или Esc. Нажимайте на дома, жителей и грядки. Перетаскивайте карту и меняйте масштаб колёсиком, кнопками или двумя пальцами.</p><p class="muted">Дороги и 708 контуров построек — © OpenStreetMap contributors, ODbL. Адрес сверен по 2ГИС. Дворы, внешний вид построек, зелень и игровые роли условны. План показывает исходные контуры.</p>'+row('atlas','map','План Винного')+row('here','map','Показать контуры здесь')+row('places','house1','Места в селе')+row('diary','book','Сохранения и дневник')+btn('reset','Начать заново'),
   places:()=>title('map','Места в селе')+row('locate','house0','Рабочая, 5')+row('center','map','Центр Винного')+row('goto'+school[0],'book','Школа')+row('goto'+shop[0],'food','Магазин')+row('goto'+stopB[0],'people','Остановка')+row('spot:beach','car','Семейная поездка к реке')+row('river','tree1','Берег Бобровки')+item('water'),
   reset:()=>title('book','Начать заново?')+'<p>Дневник, запасы и все улучшения будут удалены.'+(cloud?' Это касается только текущего игрока на всех его устройствах. Отменить сброс нельзя.':'')+'</p>'+btn('close','Продолжить игру','green')+btn('restart','Сбросить прогресс')
  }
@@ -174,11 +174,16 @@ document.addEventListener('click',e=>{
  if(e.target===dlg){let a=dlg.getBoundingClientRect();if(e.clientX<a.left||e.clientX>a.right||e.clientY<a.top||e.clientY>a.bottom)dlg.close();return}
  let act=e.target.closest('[data-act]')?.dataset.act
  if(!act)return
+ if(walk){if(act==='skip')endScene();return}
+ if(act.startsWith('portrait:'))return locatePerson(Number(act.split(':')[1]))
  if(act.startsWith('film:'))$('#toast').hidden=true
  if(act.startsWith('field:'))return fieldAction(...act.split(':').slice(1))
  if(!['in','out','fold','unfold'].includes(act))dismissField()
  if(cloud&&act.startsWith('profile:'))return cloud.action(act.slice(8))
  if(trip&&act!=='spot:end')return endTrip()
+ if(!beginScene(act))executeAction(act)
+})
+function executeAction(act){
  if(act.startsWith('film:'))return filmAction(act)
  if(act==='jobs')return jobsMap()
  if(act.startsWith('year:'))return yearAction(act)
@@ -217,6 +222,6 @@ document.addEventListener('click',e=>{
  case 'home':goHome();openPanel('home');break
  default:openPanel(act)
  }
-})
+}
 $('#restore').addEventListener('change',e=>loadBackup(e.target))
 init()

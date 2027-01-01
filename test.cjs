@@ -4,7 +4,7 @@ const read=f=>fs.readFileSync(__dirname+'/docs/'+f,'utf8')
 let ctx={console,assert,performance,document:{addEventListener:(k,f)=>ctx.clickHandler=f,createElement(){return {toDataURL:()=>"art",getContext(){return new Proxy({},{get:(o,k)=>k==="getImageData"?()=>({data:new Uint8ClampedArray(16)}):()=>{}})}}}},localStorage:{getItem:()=>null,setItem(k,v){this.value=v}},innerWidth:1200,innerHeight:800,addEventListener(){},requestAnimationFrame(){},clearTimeout(){},setTimeout(){},matchMedia:()=>({matches:false})}
 ctx.document.querySelector=()=>({addEventListener(){},close(){},showModal(){},getContext:()=>new Proxy({},{get:(o,k)=>k==="getImageData"?()=>({data:new Uint8ClampedArray(16)}):()=>{}}),classList:{toggle(){}},style:{},insertAdjacentHTML(){},setAttribute(){}})
 ctx.document.body=ctx.document.querySelector()
-let src=['map','art','view','family','year','puzzles','backup','world','results','cinema','activities','pictures','field','game'].map(n=>read(n+'.js')).join('\n').replace(/init\(\)\s*$/,'')
+let src=['map','art','view','family','year','puzzles','backup','world','results','cinema','activities','pictures','field','walk','actors','game'].map(n=>read(n+'.js')).join('\n').replace(/init\(\)\s*$/,'')
 let tests=`
 resize();resetSpots();goHome();drawMap();update()
 let realWrite=write
@@ -37,6 +37,51 @@ for(let d=1;d<=112;d++){
 }
 state=fresh();localStorage.setItem=()=>{throw Error('storage failure')};care(3);assert.equal(saveOK,false)
 write=(msg)=>{assert.ok(costKeys.every(k=>validInt(state[k])),msg);assert.ok(state.energy<=maxEnergy())}
+const verifyWrite=write;write=realWrite
+// Check every job at walking, working and completion frames.
+state=fresh()
+const grandma=peopleNow().find(p=>p[2]===2)
+function contains([x,y],poly){
+ let inside=false
+ for(let i=0,j=poly.length-1;i<poly.length;j=i++){
+  const [a,b]=poly[i],[u,v]=poly[j]
+  if((b>y)!==(v>y)&&x<(u-a)*(y-b)/(v-b)+a)inside=!inside
+ }
+ return inside
+}
+assert.ok(contains(grandma,geo.lots[0][1]))
+assert.deepEqual(cast().map(p=>p.name).sort(),['Бабушка Лена','Михаил','Наталья','Юля'])
+for(let evening of [false,true])for(let id of Object.keys(actions())){
+ state={...fresh(),evening,energy:4,food:10,heart:10,wood:10,won:1,day:4}
+ let camera=[x0,y0,z],before=JSON.stringify(state)
+ assert.ok(beginScene('confirm-'+id),id)
+ assert.ok(!away(walk.actor.k))
+ const a=walk
+ for(let part of [.05,.4,.95,1.01,1.28]){
+  let t=a.start+part*a.out
+  tickScene(t);drawLife(t)
+  assert.ok(walk.p.every(Number.isFinite)&&[x0,y0,z].every(Number.isFinite))
+ }
+ assert.ok(walk.working)
+ assert.equal(JSON.stringify(state),before)
+ tickScene(a.start+a.total+5)
+ assert.ok(!walk);assert.equal(state.log.length,2)
+ assert.deepEqual([x0,y0,z],camera)
+ endScene();assert.equal(state.log.length,2)
+}
+for(const act of ['care0','care1','care2','care3','care8','care9','care10','care11','care12','invite2','year:friend:1','year:sow:0:0','year:deliver:0','film:take','film:trade:1']){
+ state={...fresh(),evening:true,energy:3,food:20,heart:20,wood:20}
+ destination=0
+ const before=JSON.stringify(state)
+ assert.ok(beginScene(act),act)
+ tickScene(walk.start+walk.out+500);drawLife(performance.now())
+ endScene(false);assert.equal(JSON.stringify(state),before)
+}
+state=fresh();destination=-1
+console.log('OK: 32 work scenes, family, deliveries, film, skip, cancellation and home placement.')
+
+
+write=verifyWrite
 // Verify old saves, map actions, choice limits, and the whole optional film.
 state=checkedSave({day:4,food:12})
 assert.equal(state.reel,0)

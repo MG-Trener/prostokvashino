@@ -54,14 +54,14 @@ const decor=[
  [-44,-53],[-37,-53],[-19,-47],[-8,-45],[-35,-40],[-45,-37],[-55,-39],[-66,-28],[-56,-14],[-50,-13],[-62,-6],[-55,3],[-62,14],[-49,19],[-55,21],[-51,27],[-40,27],[-34,36],[-27,36],[-20,43],[-18,49],[-29,50],[-40,53],[-11,38],[-8,51],[-12,61],[23,59],[39,58],[49,56],[58,53],[66,60],
  [-13,-12],[-12,-20],[-5,-26],[8,-32],[15,-35],[19,-30],[25,-25],[44,-9],[43,-4],[41,1],[35,4],[22,16],[16,20],[13,25],[19,20],[3,21],[-26,8],[-38,14],[-23,29],[-41,-14],[10,-60],[24,-49],[20,-56],[27,-56],[31,-44],[42,-34],[48,-36],[51,-27],[44,-29],[56,-23],[60,-14],[65,-18],[52,17],[58,21],[50,27],[37,30],[28,38],[24,34],[32,35],[61,32],[70,38],[2,44],[-72,27],[-66,36]
 ]
-const guests=[[-38,-10,0],[-21,-3,1],[7,29,4],[43,-20,3],[5,-48,5],[-47,9,2]]
+const guests=[[-23.5,-6,0],[-17,2,1],[7,29,4],[43,-20,3],[5,-48,5],[3.3,12,2]]
 function peopleNow(){
  return guests.map(([x,y,k])=>{
   let j=state.invited.indexOf('p'+k)
   return state.won===state.day&&j>=0?[3+j*2.8,15+Math.sin(j)*1.25,k]:[x,y,k]
  })
 }
-const animals=[[6,-16],[5,-7],[9,12],[24,31],[-31,-17],[-33,-15],[10,-17]]
+const animals=[[6,-16],[21,-11],[9,12],[24,31],[-31,-17],[-33,-15],[10,-17]]
 const names={home:'Рабочая, 5',house:'Соседский двор',big:'Большое здание',shed:'Постройка',school:'Школа',shop:'Магазин',stop:'Остановка'}
 function drawMap(){
  let d=plan?1:z>7||trip?2:1
@@ -190,7 +190,7 @@ function drawMap(){
    obj(-1,11,'kennel',4.1,3.4)
    for(let j=0;j<8;j++)oval(-1-.28*j,10+.24*Math.sin(j/2),.18,.12,j%2?'#f3d493':'#5d5447')
    for(let [x,y,k,w] of household()){
-    if(away(k))continue
+    if(k<9)continue
     let id=k===12&&!state.evening?'emptyGarage':k==9?'barn':k==10?'boar':family[k][3]
     obj(x,y,id,w,w*art[id].height/art[id].width)
    }
@@ -203,8 +203,8 @@ function drawMap(){
    if(state.oven)obj(3,4,'pie',2.5,2.3)
    if(state.orchard){tree(36,-1,8);tree(31,4,4);tree(26,7,4)}
    if(state.bench)obj(20,8,'bench',4,2.6)
-   for(let [x,y,k] of peopleNow())if(inView(x,y))obj(x,y,'person'+k,2.9,4)
-   for(let [x,y] of animals)obj(x,y,'hen',1.75,1.75)
+   for(let [x,y,k] of peopleNow())if(k>=3&&inView(x,y))obj(x,y,'person'+k,2.9,4)
+
   }
   decor.forEach(([x,y],i)=>tree(x,y,i+1))
   geo.trees.forEach(([x,y],i)=>tree(x,y,i))
@@ -247,6 +247,7 @@ function drawMap(){
 }
 
 function drawLabels(){
+ if(walk){$('#pins').innerHTML='';return}
  let labels=[],busy=[]
  const el=$('#pins')
  function tag(x,y,text,type,action,offset=0){
@@ -262,10 +263,8 @@ function drawLabels(){
  tag(0,0,icon('heart',22)+'Рабочая, 5','home','place'+familyID,plan||z<1.65?8:10.8*z)
  for(let b of [school,shop,stopB])tag(b[1],b[2],names[b[3]],'landmark','place'+b[0],plan?6:z*(b===school?14:8))
  if(!plan&&z>=4){
-  for(let [x,y,k,w] of household().slice(0,3)){
-   if(!away(k)&&!fed(k))tag(x,y,'!','talk','fam'+k,(w*1.34+.3)*z)
-  }
-  for(let [x,y,k] of peopleNow())if(!state.won&&(k===1||k===4))tag(x,y,state.invited.includes('p'+k)?'♥':'!','talk','meet'+k,4.3*z)
+  nameplates(labels,busy)
+  for(let [x,y,k] of peopleNow())if(!state.won&&k===4)tag(x,y,state.invited.includes('p'+k)?'♥':'!','talk','meet'+k,4.3*z)
  }
  if(z<.8){
   tag(-986,-720,'Винное','town','center')
@@ -285,6 +284,7 @@ function drawLabels(){
 }
 let pointers=new Map(),moved=false,start,dist
 cv.onpointerdown=e=>{
+ if(walk)return
  cv.setPointerCapture(e.pointerId);pointers.set(e.pointerId,[e.clientX,e.clientY]);start=[e.clientX,e.clientY];moved=pointers.size>1;dist=null
 }
 function hit(x,y){
@@ -305,6 +305,7 @@ cv.onpointermove=e=>{
 }
 cv.onpointercancel=e=>pointers.delete(e.pointerId)
 cv.onpointerup=e=>{
+ if(walk)return
  pointers.delete(e.pointerId);cv.style.cursor='grab'
  if(moved)return
  if(trip)return endTrip()
@@ -331,8 +332,9 @@ cv.onpointerup=e=>{
  if(b)return place(b)
  if(plan||z<=2.5){plan=false;showMode();focusAt(u,v,Math.max(5,startZoom()*.7))}
 }
-cv.onwheel=e=>{e.preventDefault();zoom(Math.exp(clamp(-e.deltaY*.002,-.48,.48)),e.clientX,e.clientY)}
+cv.onwheel=e=>{e.preventDefault();if(walk)return;zoom(Math.exp(clamp(-e.deltaY*.002,-.48,.48)),e.clientX,e.clientY)}
 document.addEventListener('keydown',e=>{
+ if(walk){if(e.key==='Escape'||e.key==='Enter'||e.key===' '){e.preventDefault();endScene()}return}
  if($('#panel').open)return
  if(e.key==='Escape')return dismissField()
  if(e.key==='Enter'&&field&&field.kind!=='board'&&e.target===document.body)return fieldAction('here')
@@ -345,13 +347,13 @@ document.addEventListener('keydown',e=>{
 let lastFrame=0
 function paint(t){
  requestAnimationFrame(paint)
- if(!dirty&&t-lastFrame<(trip?45:80))return
- ambient(t)
+ if(!dirty&&t-lastFrame<(walk?30:trip?45:60))return
+ if(walk)tickScene(t);else ambient(t)
  lastFrame=t
  if(dirty)drawMap()
  ctx.drawImage(bg,0,0,W,H)
  if(!matchMedia('(prefers-reduced-motion: reduce)').matches||trip)drawMoving(t)
- evening(t);highlightSite(t)
+ drawLife(t);evening(t);highlightSite(t)
  if(plan||trip||z<2||matchMedia('(prefers-reduced-motion: reduce)').matches)return
  let [a,b]=project(3.6,-12.5)
  if(a>-60&&a<W+40&&b>-80&&b<H+90){

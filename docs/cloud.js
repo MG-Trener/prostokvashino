@@ -31,7 +31,7 @@ function playerStore(){
   }catch{saveOK=false}
  }
  function apply(){
-  dismissField();order=null;paddock=null
+  endScene(false);dismissField();order=null;paddock=null
   state=player.progress?checkedSave(structuredClone(player.progress)):fresh()
   pending=null;puzzle=null;destination=-1;resetSpots();$('#trip').hidden=true
   dlg.close();body.innerHTML='';update();goHome()

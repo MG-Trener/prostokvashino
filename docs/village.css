@@ -36,3 +36,35 @@
 }
 @media(max-height:580px){#cinema span{display:none}#cinema{top:41%;padding:5px 6px 8px;right:10px}#guide,#receipt{bottom:80px}#receipt small{display:none}}
 @media(prefers-reduced-motion:reduce){.talk,.surprise{animation:none}}
+
+.nameTag.pin{translate:-50% -50%}
+.nameTag,#walker{border:2px solid #593626;background:#fff7df;color:#492c1d;font-size:13px;line-height:1.1;padding:4px 8px;border-radius:12px;box-shadow:0 2px 1px #62381f55;font-weight:1000}
+.nameTag.family{background:#fff1a6}
+.nameTag.pet{font-size:11px;color:#fff;background:#45332cde;border:1px solid #fff4db;box-shadow:none;padding:3px 6px}
+.nameTag:not(.pet):after{content:"";position:absolute;bottom:-5px;width:7px;height:7px;left:calc(50% + var(--tip) - 4px);background:inherit;border-bottom:2px solid #593626;border-right:2px solid #593626;transform:rotate(45deg)}
+.nameTag.below:after{top:-5px;bottom:auto;transform:rotate(225deg)}
+#roster,#doing{position:fixed;left:50%;translate:-50% 0;bottom:132px;max-width:94vw;display:flex;align-items:center;padding:6px 8px 9px;gap:3px;white-space:nowrap}
+.performer{display:flex;align-items:center;gap:6px;font-size:14px;color:#78502e}
+#roster button{display:flex;align-items:center;gap:6px;font-size:13px;text-align:left;padding:2px 8px}
+#roster button+button{border-left:1px dashed #b88143}
+#roster small,#doing span{display:block;font-size:11px;font-weight:850;color:#87542d}
+#roster button:hover{background:#f8df9f;border-radius:10px}
+body:has(#guide:not([hidden]),#receipt:not([hidden]),#toast:not([hidden]),#trip:not([hidden])) #roster,.plan #roster{display:none}
+#walker{display:none;position:fixed;left:0;top:0;background:#fff3b4;pointer-events:none}
+.performing #walker{display:block}
+.performing :is(#bar,#nav,#controls,#cinema,#roster,#mapEvents,#overview,#quest,#showQuest,#planNote,#toast,#pins){visibility:hidden;pointer-events:none}
+.performing #map{cursor:default}
+#doing{bottom:max(24px,env(safe-area-inset-bottom));padding:10px 15px 14px;gap:12px;white-space:normal;min-width:min(355px,94vw);z-index:9}
+#doing>div{flex:1}
+#doing b{font-size:16px}
+#doing span{font-size:13px}
+#doing .meter{margin-top:5px;height:6px}
+#doing button{font-weight:1000;font-size:13px;background:#ffc44b;border:2px solid #673913;padding:9px;border-radius:11px}
+@media(max-width:799px){
+ #roster{bottom:101px;gap:0;padding:5px 3px 8px}
+ #roster button{font-size:12px;gap:4px;padding:0 6px}
+ #roster img{width:17px}#roster small{font-size:10px}
+ .nameTag{font-size:11px;padding:3px 5px;border-width:1.5px}
+ #doing{gap:7px;padding:9px 10px 12px}
+}
+@media(max-height:565px){#roster{display:none}#doing{bottom:7px;padding:5px 10px 8px}}
