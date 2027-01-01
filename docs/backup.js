@@ -24,8 +24,9 @@ function checkedSave(data){
  list('used',13,n=>validInt(n,12))
  list('pages',16,p=>p&&validInt(p.day,s.day)&&validInt(p.option,1))
  list('plots',3,p=>p===null||p&&validInt(p.due)&&validInt(p.k,2)&&validInt(p.s,3))
- list('friends',6,v=>validInt(v));list('today',30,t=>typeof t==='string'&&/^[a-z0-9]{1,24}$/.test(t))
+ list('friends',6,v=>validInt(v));list('today',42,t=>typeof t==='string'&&/^[a-z0-9]{1,24}$/.test(t))
  list('letters',3,v=>validInt(v,2))
+ if(s.reel>9||s.reel===2||s.gardenStart>s.stats.crop||s.seedWeek>Math.ceil(s.day/7)||s.rideWeek>Math.ceil(s.day/7))throw Error('film')
  if(s.plots.length!==3||s.friends.length!==6||new Set(s.invited).size!==s.invited.length||s.pies>3||s.energy>6||[s.oven,s.orchard,s.table,s.bench].some(v=>v>1))throw Error('length')
  s.stats=Object.fromEntries(Object.keys(yearData().stats).map(k=>{if(!validInt(s.stats?.[k]))throw Error('stat');return [k,s.stats[k]]}))
  return s

@@ -254,7 +254,7 @@ function drawLabels(){
   if(trip)return
   if(u<-100||v<-20||u>W+100||v>H+100)return
   let w=text.replace(/<[^>]+>/g,'').length*7+22
-  if(!['home','surprise','talk task'].includes(type)&&busy.some(([a,b,c])=>Math.abs(a-u)<(w+c)/2&&Math.abs(b-v)<45))return
+  if(!['home','surprise','talk task','landmark jobTarget','landmark movie'].includes(type)&&busy.some(([a,b,c])=>Math.abs(a-u)<(w+c)/2&&Math.abs(b-v)<45))return
   busy.push([u,v,w])
   labels.push('<button '+(type==='surprise'?'aria-label="Встреча '+incidents[spots[Number(action.split(':')[2])].k][1]+'" ':'')+'class="pin '+type+'" style="left:'+Math.round(u)+'px;top:'+Math.round(v)+'px" data-act="'+action+'">'+text+'</button>')
  }
@@ -309,6 +309,8 @@ cv.onpointerup=e=>{
  if(moved)return
  if(trip)return endTrip()
  let x=e.clientX,y=e.clientY,[u,v]=world(x,y)
+ if(field&&field.kind!=='board'&&hyp(u-field.x,v-field.y)<4)return fieldAction('here')
+ if(field)dismissField()
  if(!plan&&z>1.6){
   for(let [mx,my,k] of trafficTargets)if(hyp(mx-x,my-y)<Math.max(10,z*1.4))return spotAction('spot:animal:'+k)
   for(let [a,b,k,w] of household()){
@@ -332,6 +334,8 @@ cv.onpointerup=e=>{
 cv.onwheel=e=>{e.preventDefault();zoom(Math.exp(clamp(-e.deltaY*.002,-.48,.48)),e.clientX,e.clientY)}
 document.addEventListener('keydown',e=>{
  if($('#panel').open)return
+ if(e.key==='Escape')return dismissField()
+ if(e.key==='Enter'&&field&&field.kind!=='board'&&e.target===document.body)return fieldAction('here')
  let dir={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]}[e.key]
  if(dir){e.preventDefault();x0+=dir[0]*65/z;y0+=dir[1]*65/z;frameChange()}
  else if(e.key=='+'||e.key=='=')zoom(1.4)
@@ -347,6 +351,7 @@ function paint(t){
  if(dirty)drawMap()
  ctx.drawImage(bg,0,0,W,H)
  if(!matchMedia('(prefers-reduced-motion: reduce)').matches||trip)drawMoving(t)
+ evening(t);highlightSite(t)
  if(plan||trip||z<2||matchMedia('(prefers-reduced-motion: reduce)').matches)return
  let [a,b]=project(3.6,-12.5)
  if(a>-60&&a<W+40&&b>-80&&b<H+90){

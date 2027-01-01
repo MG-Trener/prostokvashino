@@ -178,7 +178,7 @@ p{font-size:16px;font-weight:750;margin:10px 0;line-height:1.42}
 #cloudStatus{font-weight:800;color:#456227}
 #cloudStatus.warn{color:#9e4316}
 #cloudMsg{color:#963912}
-</style></head>
+</style><link rel="stylesheet" href="village.css?v=11"></head>
 <body>
 <canvas id="map" aria-label="Карта Винного. Стрелки — перемещение, плюс и минус — масштаб, Home — к дому."></canvas>
 <div id="shade"></div><div id="pins"></div>
@@ -189,9 +189,11 @@ p{font-size:16px;font-weight:750;margin:10px 0;line-height:1.42}
 <button id="mapEvents" class="panel" data-act="spot:list">На карте</button>
 <button id="trip" class="btn" data-act="spot:end" hidden>Вернуться домой</button>
 <input hidden type="file" id="restore" accept=".json,application/json">
+<button id="cinema" class="panel" data-act="film:open" aria-label="Кино во дворе"></button>
+<div id="guide" class="panel" hidden></div><section id="receipt" role="status" class="panel" hidden></section>
 <nav id="nav"  class="panel"></nav><div id="controls"></div>
 <button id="planNote" hidden class="panel" data-act="mode">План Винного · Участки условные · Вернуться в игру</button>
 <a id="credits" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a>
 <div id="toast" class="panel" role="status" hidden></div>
 <dialog id="panel" class="panel"><button class="close" aria-label="Закрыть" data-act="close">×</button><div id="body"></div></dialog>
-<script src="map.js"></script><script src="art.js"></script><script src="view.js"></script><script src="family.js"></script><script src="year.js"></script><script src="puzzles.js"></script><script src="backup.js"></script><script src="world.js"></script><script src="results.js"></script><script src="game.js"></script><script src="cloud.js"></script></body></html>
+<script src="map.js?v=11"></script><script src="art.js?v=11"></script><script src="view.js?v=11"></script><script src="family.js?v=11"></script><script src="year.js?v=11"></script><script src="puzzles.js?v=11"></script><script src="backup.js?v=11"></script><script src="world.js?v=11"></script><script src="results.js?v=11"></script><script src="cinema.js?v=11"></script><script src="activities.js?v=11"></script><script src="pictures.js?v=11"></script><script src="field.js?v=11"></script><script src="game.js?v=11"></script><script src="cloud.js?v=11"></script></body></html>

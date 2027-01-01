@@ -61,12 +61,14 @@ function addSpot(announce){
   if(b){x=b[1];y=b[2]}
  }
  spots.push({x,y,k,i});dirty=true
- if(announce)toast('В селе что-то происходит! '+incidents[k][1]+' · На карте')
+ if(announce&&walking())toast('В селе что-то происходит! '+incidents[k][1]+' · На карте')
 }
-const activeSpots=()=>spots.filter(p=>!state.today.includes('spot'+p.i))
+const visitSlot=()=>state.evening?'walkpm':'walkam'
+const walking=()=>!state.today.includes(visitSlot())
+const activeSpots=()=>walking()?spots.filter(p=>!state.today.includes('spot'+p.i)):[]
 function spotList(){
- show(title('map','Что в селе?')+'<p>Эти встречи необязательны. Новые появляются сами. За пропуск ничего не теряется.</p>'+activeSpots().map(({i,x,y,k})=>row('spot:go:'+i,incidents[k][0],incidents[k][1],Math.round(hyp(x,y))+' м от дома · Показать')).join('')+
- (!activeSpots().length?'<p class="muted">Пока тихо. Можно заняться своими делами.</p>':'')+
+ show(title('map','Что в селе?')+'<p>На прогулке можно выбрать одну встречу днём и ещё одну вечером. Пропускать их можно без потерь.</p>'+row('film:open','camera','Кино во дворе',frames()+' из 4 кадров')+activeSpots().map(({i,x,y,k})=>row('spot:go:'+i,incidents[k][0],incidents[k][1],Math.round(hyp(x,y))+' м от дома · '+amounts(incidents[spots[i].k][4],true))).join('')+
+ (!activeSpots().length?'<p class="muted">'+(walking()?'Пока тихо. Загляните позже!':state.evening?'Обе прогулки завершены. До завтра!':'Дневная прогулка завершена. Следующая — вечером.')+'</p>'+(!walking()&&!state.evening?btn('year:evening','Дождаться вечера'):''):'')+
  row('spot:stepan','ural','Дом Степана','47 м от семейного дома')+row('spot:ride','ural','Мотопрогулка','Два Алексея и Степан')+row('spot:beach','car','Семьёй на речку','Пикник и прогулка')+row('places','house1','Места в селе')+btn('atlas','План Винного'))
 }
 function outings(a){
@@ -110,11 +112,11 @@ function spotAction(act){
  if(a==='start')return beginTrip(i)
  if(a==='end')return endTrip()
  if(a==='animal')return show(title(incidents[i][0],['Гуси на прогулке','Лошади','Коровы','Бараны'][i])+'<p>'+['Гуси идут строго гуськом. Почти.','Лошади неспешно проходят мимо дворов.','Слышно, как позванивают колокольчики.','Самый кудрявый баран опять впереди.'][i]+'</p>'+btn('spot:list','Что в селе?'))
- if(!s||state.today.includes('spot'+i))return spotList()
+ if(!walking()||!s||state.today.includes('spot'+i))return spotList()
  let [id,t,d,b,g]=incidents[s.k]
  if(a==='go'){destination=-1;dlg.close();plan=false;showMode();focusAt(s.x,s.y,Math.min(10,startZoom()));return}
- if(a==='open')return show(title(id,t)+'<p>'+d+'</p>'+row('spot:take:'+i,id,b,amounts(g,true))+btn('close','Пройти мимо'))
- if(a==='take'){let old=values();state.today.push('spot'+i);change([],g);write(t+' · '+b+'.');payoff(id,t,b+'. Встреча записана в семейном дневнике.',old,'spot:list','Встречи в селе')}
+ if(a==='open')return show(title(id,t)+'<p>'+d+'</p>'+row('spot:take:'+i,id,b,amounts(g,true)+' · '+(state.evening?'Вечерняя':'Дневная')+' прогулка')+btn('close','Пройти мимо'))
+ if(a==='take'){let old=values();state.today.push('spot'+i,visitSlot());change([],g);write(t+' · '+b+'.');payoff(id,t,b+'. Встреча записана в семейном дневнике.',old,'spot:list','Встречи в селе')}
 }
 function route(a){
  let lens=[0]
@@ -167,7 +169,9 @@ function ambient(t){
  if(t>=nextSpot&&spots.length<5&&!dlg.open&&!document.hidden){addSpot(true);nextSpot=t+34000}
 }
 function worldPins(tag){
+ $('#cinema').hidden=!!trip
  if(trip)return
+ fieldPins(tag);reelPin(tag)
  if(destination>=0){let {b}=requestInfo(destination);tag(b[1],b[2],'Поручение','talk task','year:letter:'+destination,12)}
  if(z>1.1)tag(stepan[1],stepan[2],icon('ural',24)+'Степан','landmark','spot:stepan',plan?8:z*7.6)
  if(z>.5)tag(fellow[1],fellow[2],icon('bike',26)+'Сосед Алексей','landmark','spot:ride',plan?10:z*8)

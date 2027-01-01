@@ -4,7 +4,7 @@ const read=f=>fs.readFileSync(__dirname+'/docs/'+f,'utf8')
 let ctx={console,assert,performance,document:{addEventListener:(k,f)=>ctx.clickHandler=f,createElement(){return {toDataURL:()=>"art",getContext(){return new Proxy({},{get:(o,k)=>k==="getImageData"?()=>({data:new Uint8ClampedArray(16)}):()=>{}})}}}},localStorage:{getItem:()=>null,setItem(k,v){this.value=v}},innerWidth:1200,innerHeight:800,addEventListener(){},requestAnimationFrame(){},clearTimeout(){},setTimeout(){},matchMedia:()=>({matches:false})}
 ctx.document.querySelector=()=>({addEventListener(){},close(){},showModal(){},getContext:()=>new Proxy({},{get:(o,k)=>k==="getImageData"?()=>({data:new Uint8ClampedArray(16)}):()=>{}}),classList:{toggle(){}},style:{},insertAdjacentHTML(){},setAttribute(){}})
 ctx.document.body=ctx.document.querySelector()
-let src=['map','art','view','family','year','puzzles','backup','world','results','game'].map(n=>read(n+'.js')).join('\n').replace(/init\(\)\s*$/,'')
+let src=['map','art','view','family','year','puzzles','backup','world','results','cinema','activities','pictures','field','game'].map(n=>read(n+'.js')).join('\n').replace(/init\(\)\s*$/,'')
 let tests=`
 resize();resetSpots();goHome();drawMap();update()
 let realWrite=write
@@ -37,6 +37,43 @@ for(let d=1;d<=112;d++){
 }
 state=fresh();localStorage.setItem=()=>{throw Error('storage failure')};care(3);assert.equal(saveOK,false)
 write=(msg)=>{assert.ok(costKeys.every(k=>validInt(state[k])),msg);assert.ok(state.energy<=maxEnergy())}
+// Verify old saves, map actions, choice limits, and the whole optional film.
+state=checkedSave({day:4,food:12})
+assert.equal(state.reel,0)
+assert.throws(()=>checkedSave({day:1,reel:10}))
+state=fresh()
+let initial=JSON.stringify(state)
+jobsMap();direct('job','gather');fieldAction('here')
+assert.equal(JSON.stringify(state),initial)
+doAction('gather',true);assert.equal(state.heart,2)
+let locked=JSON.stringify(state);doAction('gather');doAction('harvest');assert.equal(JSON.stringify(state),locked)
+state.wood=20;trade(2);assert.equal(state.wood,16);trade(2);assert.equal(state.wood,16)
+resetSpots();spotAction('spot:take:0');assert.equal(activeSpots().length,0)
+returnHome();assert.ok(activeSpots().length>0);spotAction('spot:take:1');assert.equal(activeSpots().length,0)
+state=fresh();advance();sow(0,0);assert.equal(state.food,2);sow(1,0);assert.equal(state.food,1)
+sleep(0);plot(0);assert.equal(step(),2);advance();assert.equal(state.reel,3)
+advance('ride');assert.equal(state.reel,3)
+for(let w=2;w<10;w++){
+ state.day=7*w-6;raceStart()
+ let queue=[[paddock.cell,paddock.flags,[]]],seen=new Set(),solution
+ while(queue.length){
+  let [a,flags,moves]=queue.shift(),key=JSON.stringify([a,flags])
+  if(!flags.length&&a===paddock.finish){solution=moves;break}
+  if(seen.has(key))continue
+  seen.add(key)
+  for(let i=0;i<15;i++)if(adjacent(a,i)&&!paddock.blocked.includes(i))queue.push([i,flags.filter(v=>v!==i),[...moves,i]])
+ }
+ assert.ok(solution)
+ let wood=state.wood;solution.forEach(ride)
+ assert.equal(state.wood,wood+3);raceStart();solution.forEach(ride);assert.equal(state.wood,wood+3)
+}
+advance(0);advance(1);assert.equal(frames(),3);assert.equal(allowance(),2)
+state.day=85;state.food=8;bakeStart();[0,1,2].forEach(fillPancake);assert.equal(state.food,8)
+;[1,2,0].forEach(fillPancake);assert.equal(state.food,4)
+advance();premiere();assert.equal(frames(),4);assert.equal(checkedSave(JSON.parse(JSON.stringify(state))).reel,9)
+console.log('OK: map selection, one-time actions, film, weekly routes and old saves.')
+
+
 function run(seed,slow){
  state=fresh();let r=rng(seed*23291+11),dates=[],left=0,used=0
  let click=act=>clickHandler({target:{closest:()=>({dataset:{act}})}})
@@ -47,7 +84,7 @@ function run(seed,slow){
    if(!state.table&&state.wood<5)doAction('chop')
    if(!state.table)doAction('table')
    for(let k of [0,1,2,3])if(state.energy>0&&!state.invited.includes('p'+k))invite(k)
-   while(state.pies<3&&state.energy){doAction(state.food<2?'gather':'pies')}
+   if(state.food<2&&state.energy)doAction('gather');if(state.pies<3&&state.energy)doAction('pies')
    if(complete())click('finish')
   }
   if(state.won&&state.energy){
@@ -72,9 +109,9 @@ function run(seed,slow){
      }
     }
     for(let k=0;k<cap&&state.energy;k++){
-     if(state.wood<cost[2])doAction('chop')
-     else if(state.food<cost[1])doAction('gather')
-     else if(state.heart<cost[3])doAction('mural')
+     if(state.wood<cost[2]&&!closedReason('chop'))doAction(!slow&&state.energy>=3&&cost[2]-state.wood>6?'lumber':'chop')
+     else if(state.food<cost[1]&&!closedReason('gather'))doAction(!slow&&state.energy>=3&&cost[1]-state.food>6?'harvest':'gather')
+     else if(state.heart<cost[3]&&!closedReason('mural'))doAction(!slow&&state.energy>=3&&cost[3]-state.heart>6?'volunteer':'mural')
      else break
     }
     if(unlocked()&&score(stat)>=n&&canPay(cost)){choose(r()<.5?1:0);dates.push(d)}

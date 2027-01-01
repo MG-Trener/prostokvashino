@@ -47,7 +47,7 @@ function care(i){
  let c=workCost(i)
  if(!canPay(c))return shortage(c)
  let old=values();change(c,familyBonus(i,[i===11?Math.min(2+Number(earned(9,1)),maxEnergy()-state.energy):0,...family[i][4]]))
- state.used.push(i);write(family[i][2]);goHome();payoff(family[i][3],family[i][0],family[i][2],old,i<3?'family':i<9?'pets':'farm','Продолжить во дворе')
+ state.used.push(i);write(family[i][2]);payoff(family[i][3],family[i][0],family[i][2],old,i<3?'family':i<9?'pets':'farm','Продолжить во дворе')
 }
 function groupPanel(p){
  let ids=p==='family'?[0,1,2]:p==='pets'?[3,8,4,5,6,7]:[9,10,12,11]

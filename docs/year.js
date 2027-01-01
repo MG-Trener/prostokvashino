@@ -26,7 +26,7 @@ const chapters=[
 // Material costs grow as the family starts projects for the whole village.
 chapters.forEach((c,i)=>{
  let scale=1+Math.min(i,8)*.25
- c[5]=c[5].map((n,j)=>j===0?n:Math.round(n*scale*(j===3?1.13:1)))
+ c[5]=c[5].map((n,j)=>j===0?n:Math.round(n*scale*(j===3?1.13:j===1&&i>=9?.88:1)))
 })
 const statInfo={crop:['Собрать урожаи','beds','food'],mail:['Помочь по заявкам','mail','map'],play:['Выиграть партии','games','book'],pet:['Позаботиться о питомцах','pets','elsa'],farm:['Заняться хозяйством','farm','barn'],friends:['Подружиться со всеми','bonds','people']}
 function score(k){return k==='friends'?state.friends.filter(v=>v>=3).length:state.stats[k]}
@@ -89,7 +89,7 @@ function yearHub(){
  show(title('book','Четыре сезона')+'<div class="cap">Год '+(1+Math.floor((state.day-1)/112))+' · '+timeOfYear()+' · '+weather()+'</div>'+progress(Math.min(state.day,112),112)+
  '<p>Устройте праздник и соберите 16 страниц альбома к большой семейной встрече. Год длится 112 дней. Если не успеете, продолжите без потерь.</p>'+
  row('year:story',next?next[2]:'family',msg,next?'Глава '+(i+1)+' из 16 · '+(unlocked()?'Условия и выбор':'Откроется в день '+(i*7+1)):'16 из 16 страниц')+
- row('year:mail','map','Поручения в селе','Сегодня выполнено '+state.letters.length+' из 3')+row('year:beds','food','Семейные грядки','Созрело '+state.plots.filter(p=>p&&p.due<=state.day).length+' из 3 · Завтра '+weather(state.day+1).toLowerCase())+
+ row('film:open','camera','Кино во дворе',frames()+' из 4 кадров')+row('year:mail','map','Поручения в селе','Сегодня выполнено '+state.letters.length+' из 3')+row('year:beds','food','Семейные грядки','Созрело '+state.plots.filter(p=>p&&p.due<=state.day).length+' из 3 · Завтра '+weather(state.day+1).toLowerCase())+
  row('year:games','hero2','Игры с Алисой','Три головоломки на день')+row('year:bonds','people','Родные и друзья','Близких друзей '+score('friends')+' из 6')+row('year:album','book','Семейный альбом',i+' из 16 воспоминаний')+btn('rest','Завершить день','blue'))
 }
 function yearHUD(){
@@ -111,21 +111,21 @@ const crops=[
  [['Лук на окне',1,3,1],['Укроп в теплице',2,5,2],['Зимний салат',3,8,3]]
 ]
 function beds(){
- show(title('food',season()===3?'Зимняя теплица':'Семейные грядки')+'<p>Посадка стоит одну силу и один продукт. Дождь или снег в день посадки ускоряет рост длинных культур на день. Зрелые овощи не портятся.</p><div class="cap">'+weather()+' · Завтра '+weather(state.day+1)+'</div>'+
+ show(title('food',season()===3?'Зимняя теплица':'Семейные грядки')+'<p>Посадка стоит одну силу и один продукт. '+(freeSeed()?'Семена на первую посадку недели уже есть. Потратите только силу. ':'')+' Дождь или снег в день посадки ускоряет рост длинных культур на день. Зрелые овощи не портятся.</p><div class="cap">'+weather()+' · Завтра '+weather(state.day+1)+'</div>'+
  state.plots.map((p,i)=>row('year:plot:'+i,p?'tree4':'food','Грядка '+(i+1)+(p?' · '+crops[p.s][p.k][0]:''),p?(p.due<=state.day?'Пора собирать!':'Созреет в день '+p.due):'Выбрать, что посадить')).join('')+btn('year:hub','Занятия на сегодня'))
 }
 function plot(i){
  let p=state.plots[i]
- if(!p)return show(title('food','Грядка '+(i+1))+'<p>Посадка '+amounts([1,1])+'</p>'+crops[season()].map(([n,d,f,h],k)=>row('year:sow:'+i+':'+k,'tree4',n,'Сбор в день '+(state.day+grow(d))+' · '+amounts([0,f,0,h],true))).join('')+btn('year:beds','К грядкам'))
+ if(!p)return show(title('food','Грядка '+(i+1))+'<p>Посадка '+amounts(seedCost())+'</p>'+crops[season()].map(([n,d,f,h],k)=>row('year:sow:'+i+':'+k,'tree4',n,'Сбор в день '+(state.day+grow(d))+' · '+amounts([0,f,0,h],true))).join('')+btn('year:beds','К грядкам'))
  if(p.due>state.day)return show(title('sun','Ещё растёт')+'<p>Собрать урожай можно в день '+p.due+'. Удобрение ускорит рост на один день.</p>'+row('year:feed:'+i,'heart','Внести удобрение',amounts([0,0,0,3]))+btn('year:beds','К грядкам'))
  let old=values(),[n,,f,h]=crops[p.s][p.k],g=[0,f+earned(0,0)+2*earned(6,0)+earned(14,1),2*earned(8,0),h+2*earned(6,1)+2*earned(8,1)]
- change([],g);state.plots[i]=null;state.stats.crop++;write('С грядки собрали урожай — '+n.toLowerCase()+'.');show(title('food','Урожай собран!')+deltas(old)+btn('year:beds','К грядкам','green')+btn('year:story','Цель главы'))
+ change([],g);state.plots[i]=null;state.stats.crop++;write('С грядки собрали урожай — '+n.toLowerCase()+'.');show(title('food','Урожай собран!')+deltas(old)+(step()===2?btn('film:open','Первый кадр готов!'):'')+btn('year:beds','К грядкам','green')+btn('year:story','Цель главы'))
 }
 function grow(d){return Math.max(1,d-Number(['Дождь','Снег','Ливень'].includes(weather())))}
 function sow(i,k){
  if(state.plots[i])return beds()
- if(!canPay([1,1]))return shortage([1,1])
- let old=values(),[n,d]=crops[season()][k];change([1,1],[]);state.plots[i]={k,s:season(),due:state.day+grow(d)};write('Посадка на грядке '+(i+1)+' — '+n.toLowerCase()+'.');show(title('tree4','Посадили!')+'<p>'+n+' · Урожай можно собрать в день '+state.plots[i].due+'.</p>'+deltas(old)+btn('year:beds','Вернуться к грядкам','green'))
+ const price=seedCost();if(!canPay(price))return shortage(price)
+ let old=values(),[n,d]=crops[season()][k];if(freeSeed())state.seedWeek=calendarWeek();change(price,[]);state.plots[i]={k,s:season(),due:state.day+grow(d)};write('Посадка на грядке '+(i+1)+' — '+n.toLowerCase()+'.');show(title('tree4','Посадили!')+'<p>'+n+' · Урожай можно собрать в день '+state.plots[i].due+'.</p>'+deltas(old)+btn('year:beds','Вернуться к грядкам','green'))
 }
 function feed(i){
  let p=state.plots[i];if(!p||p.due<=state.day)return beds()
@@ -157,7 +157,7 @@ const tales=[
 ]
 function bonds(){
  show(title('people','Родные и друзья')+'<p>Три совместных дела в разные дни укрепляют дружбу. Первая встреча за приглашением тоже считается. За третью встречу друг приносит подарок.</p>'+
- villagers.map(([n,r],i)=>row('year:friend:'+i,'person'+i,n,icon('bolt',16)+' 1 · '+Math.min(3,state.friends[i])+'/3 · '+(state.today.includes('friend'+i)?'Сегодня уже виделись':tales[i][state.friends[i]%3]),state.today.includes('friend'+i))).join('')+btn('year:hub','Назад'))
+ villagers.map(([n,r],i)=>row('field:bond:'+i,'person'+i,n,icon('bolt',16)+' 1 · '+Math.min(3,state.friends[i])+'/3 · '+(state.today.includes('friend'+i)?'Сегодня уже виделись':tales[i][state.friends[i]%3]),state.today.includes('friend'+i))).join('')+btn('year:hub','Назад'))
 }
 function friend(i){
  if(state.today.includes('friend'+i))return bonds()
@@ -165,7 +165,7 @@ function friend(i){
  let old=values();let g=state.friends[i]===2?[0,4,4,4]:villagers[i][4]
  change([1],g);state.today.push('friend'+i);state.friends[i]++
  let msg=villagers[i][0]+' · '+tales[i][(state.friends[i]-1)%3]
- write(msg);show(title('heart','Сделали вместе!')+'<p>'+msg+'</p>'+deltas(old)+btn('year:bonds','Другие встречи','green'))
+ write(msg);receipt('person'+i,'Сделали вместе!',msg,old)
 }
 const named=geo.buildings.filter(b=>b[6])
 const chores=[
@@ -207,7 +207,7 @@ function deliver(i){
  let {c,g,n,location}=requestInfo(i)
  if(!canPay(c))return shortage(c)
  let old=values();change(c,g);state.letters.push(i);state.stats.mail++;destination=-1;write(n+'. '+location+'. Вернулись на Рабочую, 5.');goHome()
- show(title('heart','Поручение выполнено')+'<p>'+n+' · '+location+'</p>'+deltas(old)+btn('year:mail','К почтовому ящику','green')+btn('year:story','Цель главы'))
+ receipt('heart','Поручение выполнено',n+' · '+location,old)
 }
 function tomorrow(){
  if(state.day<=events.length)return events[state.day-1]

@@ -1,0 +1,38 @@
+#cinema{position:fixed;top:158px;right:22px;display:flex;align-items:center;gap:9px;color:#fff6d6;background:#245479;box-shadow:inset 0 2px #79a8b9,inset 0 -4px #153956,var(--lift);padding:8px 13px 11px;text-align:left;font-size:15px}
+#cinema small{display:block;color:#ffe084;font-size:12px}
+#cinema.waiting{background:#42617b}
+.cinema{margin:-22px -22px 14px;background:#3e3041;border-top:7px dashed #ffedc8;border-bottom:7px dashed #ffedc8;padding:4px 0}
+.cinema img{display:block;width:100%;image-rendering:pixelated}
+.direction,.fact{border-radius:12px;background:#f7e7bd;padding:10px 13px;margin:10px 0;font-size:15px}
+.fact{background:#deead4;font-size:14px}
+.fact a{color:#29537a}
+.fact summary{cursor:pointer;font-weight:950}
+.paddock{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;background:#608342;border:3px solid #6b4024;border-radius:13px;padding:6px}
+.paddock button{display:grid;place-content:center;aspect-ratio:1;border:2px solid #75542e;border-radius:9px;background:#ffe497;color:#885926;font-size:27px}
+.paddock button:disabled{opacity:1;border-color:transparent;background:#a8ce69}
+.paddock img{max-width:10vw}
+.pin.movie,.pin.jobTarget{color:white;background:#245479;border-color:#fff5d2;box-shadow:0 3px 0 #302736,0 0 0 2px #332839;z-index:2}
+.pin.jobTarget{background:#286540;color:#fff5cf;z-index:3}
+#guide,#receipt{position:fixed;display:flex;align-items:center;bottom:132px;left:50%;translate:-50% 0;padding:8px 10px 11px;gap:9px;max-width:93vw;width:max-content}
+#guide button{font-size:15px}
+#guide button:first-child{text-align:left}
+#guide button:nth-child(2){background:#ffc351;padding:8px;border-radius:12px}
+#guide small,#receipt small{display:block;font-size:13px}
+#guide button:last-child,#receipt button{font-size:23px}
+#receipt{display:block;width:min(460px,92vw);padding:11px 16px 14px}
+#receipt div,#receipt span{display:flex;align-items:center;gap:6px;font-size:15px}
+#receipt span{margin-left:auto;white-space:nowrap}
+#receipt small{margin-top:5px}
+#toast{z-index:5}
+@media(max-width:1000px){#cinema{right:12px;top:145px}#guide,#receipt{bottom:115px}}
+@media(max-width:799px){
+ #cinema{top:175px;right:10px;font-size:12px;padding:6px 8px 9px;gap:4px}
+ #cinema img{width:24px}#cinema small{font-size:10px}
+ #guide,#receipt{bottom:96px;gap:4px;padding:7px 10px 10px}
+ #guide button{font-size:13px}#guide small,#receipt small{font-size:12px}
+ #receipt div,#receipt span{font-size:13px;gap:3px}
+ .pin.jobTarget{font-size:12px;padding:5px 6px;gap:3px}
+ .pin.jobTarget img{width:16px}
+}
+@media(max-height:580px){#cinema span{display:none}#cinema{top:41%;padding:5px 6px 8px;right:10px}#guide,#receipt{bottom:80px}#receipt small{display:none}}
+@media(prefers-reduced-motion:reduce){.talk,.surprise{animation:none}}
