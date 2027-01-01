@@ -68,3 +68,8 @@ body:has(#guide:not([hidden]),#receipt:not([hidden]),#toast:not([hidden]),#trip:
  #doing{gap:7px;padding:9px 10px 12px}
 }
 @media(max-height:565px){#roster{display:none}#doing{bottom:7px;padding:5px 10px 8px}}
+#names{position:fixed;inset:0;pointer-events:none}
+#names .nameTag{left:0;top:0;will-change:transform}
+#roster button{min-width:108px}
+#roster small{max-width:92px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media(max-width:799px){#roster button{min-width:0;width:min(29vw,101px);padding:0 3px}#roster small{max-width:min(20vw,76px)}}

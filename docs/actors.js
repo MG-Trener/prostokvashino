@@ -37,7 +37,20 @@ function actorAt(k,x,y,size,time,mode='idle',facing=1,progress=0){
  if(mode==='chat'||mode==='give'||mode==='draw')handY=-12-reach*9
  arm(-1,handX,handY)
  if(work){
-  if(mode==='hammer'){
+  if(mode==='sweep'){
+   const end=17+reach*14
+   limb(9,-23,end,-4,2,'#ac703d')
+   for(let j=0;j<6;j++)stick(end,-6,end-6+j*2,0,2,j%2?'#f6c34f':'#b67a30')
+   if(cycle>.32)for(let j=0;j<3;j++)box(end+5+(cycle*9+j*3),-3-Math.sin(cycle*3+j)*3,2,2,'#efd187')
+  }else if(mode==='read'){
+   box(5,-20,20,12,ink);box(6,-19,18,9,'#fff1ac');box(14,-19,2,10,'#c58544')
+   for(let j=0;j<3;j++)box(8,-17+j*2,5,1,'#bb7947')
+   box(15+reach*6,-19,2,10,white)
+  }else if(mode==='knit'){
+   box(9,-13,13,10,ink);box(10,-12,11,8,'#e94354');box(10,-8,11,2,'#ffd582')
+   stick(10,-10,21-reach*5,-26,2,'#fff1ad');stick(19,-11,7+reach*5,-25,2,'#d0eefa')
+   stick(18,-6,27,-2,1,'#c62e49');box(26,-6,7,6,'#e64961')
+  }else if(mode==='hammer'){
    for(let i=0;i<2;i++){box(18,-5-5*i,22,6,ink);box(19,-4-5*i,20,4,'#da8644');box(20,-4-5*i,17,1,'#ffcd6f')}
    const hx=handX+3+9*reach,hy=handY-13+11*reach
    limb(handX,handY,hx,hy,2,'#b86734')
@@ -78,23 +91,30 @@ function drawLife(t){
  const still=reduced()
  if(still)t=0
  if(z>1.65){
-  for(let p of cast()){
+  walkers()
+  for(const p of [...everyone.values()].sort((a,b)=>a.y-b.y)){
    if(p.k===walk?.actor.k)continue
    const [u,v]=project(p.x,p.y)
-   if(u<-60||u>W+60||v<0||v>H+100)continue
-   actorAt(p.k,u,v,z*p.w,t)
+   if(u<-95||u>W+95||v<0||v>H+110)continue
+   actorAt(p.k,u,v,z*p.w,still?0:p.clock,still?'idle':p.hello?'chat':p.mode,p.face,p.hello?1-p.hello/1.9:p.cycle)
   }
   for(const [x,y,k,w] of household().slice(3,9)){
    const [u,v]=project(x,y)
    if(u<-60||u>W+60||v<0||v>H+80)continue
    const pet=art[family[k][3]],phase=t*.0012+k*7
    const w1=z*w,h=w1*pet.height/pet.width
-   const moving=!still&&k!==4&&k!==8,dx=moving?Math.sin(phase)*.65*z:0
-   const hop=moving?Math.abs(Math.cos(phase)*Math.sin(phase*6))*z*.2:0
-   ctx.save();ctx.translate(Math.round(u+dx),Math.round(v));ctx.scale(moving&&Math.cos(phase)>0?-1:1,1)
+   const owner=petsNow.get(k),moving=!still&&owner?.moving&&!walk&&!dlg.open
+   if(k===8){
+    for(let j=0;j<=8;j++){
+     const [a,b]=project(-1+(x+1)*j/8,10+(y-10)*j/8+.32*Math.sin(j*.4))
+     ctx.fillStyle=j%2?'#f3d493':'#5d5447';ctx.fillRect(a,b,Math.max(1,z*.21),Math.max(1,z*.16))
+    }
+   }
+   const hop=moving?Math.abs(Math.sin(phase*8))*z*.18:0
+   ctx.save();ctx.translate(Math.round(u),Math.round(v));ctx.scale(owner?.dir||1,1)
    ctx.fillStyle='#37203344';ctx.beginPath();ctx.ellipse(0,0,w1*.45,w1*.14,0,0,7);ctx.fill()
    ctx.drawImage(pet,-w1*.5,-h-hop,w1,h)
-   if(!still&&k===4&&Math.sin(phase*.7)>.22){
+   if(!still&&!moving&&k===4&&Math.sin(phase*.7)>.22){
     ctx.font='900 12px Nunito';ctx.fillStyle='#503a44';ctx.fillText('z',w1*.18,-h+Math.sin(phase*3)*3)
    }
    ctx.restore()
@@ -123,34 +143,53 @@ function drawLife(t){
  label.style.transform='translate('+Math.round(x)+'px,'+Math.round(y-size*1.43-9)+'px) translate(-50%,-100%)'
 }
 
-// Fit nameplates around people before placing any pet labels. Keep the clickable
-// target tied to the owner even when its label has to sit below the sprite.
-function nameplates(labels,busy){
- const people=cast(),pets=household().slice(3,9)
+// Keep the same DOM buttons as the map moves so taps and keyboard focus survive.
+let pinBoxes=[]
+const tagsById=new Map()
+function updateNames(){
+ const root=$('#names')
+ if(walk||trip||plan||z<4){root.hidden=true;return}
+ root.hidden=false
+ const shown=new Set(),people=[...everyone.values()].sort((a,b)=>a.k-b.k),pets=household().slice(3,9)
  const bodies=people.map(p=>[p.x,p.y,p.w,p.w*1.33])
   .concat(pets.map(([x,y,k,w])=>[x,y,w,w*.86]))
   .map(([x,y,w,h])=>{let [u,v]=project(x,y);return [u,v-z*h*.47,z*w*.41,z*h*.45]})
- const boxes=busy.map(([x,y,w])=>[x,y-16,w/2+9,21])
- function put(x,y,w,text,act,style,preferBelow){
+ const boxes=pinBoxes.slice()
+ function put(x,y,w,text,act,style,preferBelow,tip){
   const pet=style==='pet',half=(text.length*(compact?6.6:7.9)+(compact?13:21))/2
   const [u,v]=project(x,y),h=pet?10:compact?11:13
   if(u<-4||u>W+4||v<0||v>H+z*w*1.4)return
   const top=v-w*z*1.35-6-h,base=v+h+6
-  const opts=[preferBelow?base:top,preferBelow?top:base]
+  const button=tagsById.get(act)
+  if(button&&!button.hidden)preferBelow=button.classList.contains('below')
+  const opts=preferBelow?[base,top]:[top,base]
   for(let cy of opts)for(let dx of [0,half*.58,-half*.58]){
    let cx=clamp(u+dx,half+4,W-half-4)
    if(cy<h||cy>H-h)continue
    const collides=([a,b,r,s])=>Math.abs(cx-a)<half+r+2&&Math.abs(cy-b)<h+s+2
    if(boxes.some(collides)||bodies.some(collides))continue
    boxes.push([cx,cy,half,h])
-   labels.push('<button data-act="'+act+'" class="pin nameTag '+style+(cy===base?' below':'')+'" style="left:'+Math.round(cx)+'px;top:'+Math.round(cy)+'px;--tip:'+Math.round(u-cx)+'px">'+text+'</button>')
+   let el=button
+   if(!el){
+    el=document.createElement('button');el.dataset.act=act;el.className='pin nameTag '+style
+    root.appendChild(el);tagsById.set(act,el)
+   }
+   shown.add(act)
+   const transform='translate3d('+Math.round(cx)+'px,'+Math.round(cy)+'px,0)'
+   if(el.style.transform!==transform)el.style.transform=transform
+   const arrow=Math.round(u-cx)+'px'
+   if(el.style.getPropertyValue('--tip')!==arrow)el.style.setProperty('--tip',arrow)
+   if(el.title!==tip)el.title=tip
+   if(el.textContent!==text)el.textContent=text
+   if(el.hidden)el.hidden=false
+   el.classList.toggle('below',cy===base)
    return
   }
  }
  for(let p of people){
-  const guest=p.k>=3,met=guest?state.invited.includes('p'+p.act.slice(4)):fed(p.k)
-  put(p.x,p.y,p.w,p.name+(met?' ✓':''),p.act,guest?'relative':'family',p.k===4)
+  const met=p.k<3?fed(p.k):p.guest>=0&&state.invited.includes('p'+p.guest)
+  put(p.x,p.y,p.w,p.name+(met?' ✓':''),p.act,p.k<3?'family':'relative',p.k===4,p.name+' · '+p.activity)
  }
- if(z>=9&&!field)for(let [x,y,k,w] of pets)put(x,y,w*.74,family[k][0],'fam'+k,'pet',true)
+ if(z>=9&&!field)for(let [x,y,k,w] of pets)put(x,y,w*.74,family[k][0],'fam'+k,'pet',true,family[k][0])
+ for(const [key,el] of tagsById)if(!shown.has(key)&&!el.hidden)el.hidden=true
 }
-

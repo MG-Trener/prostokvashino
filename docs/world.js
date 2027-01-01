@@ -48,6 +48,7 @@ const incidents=[
 let spots=[],nextSpot=0,trip=null,trafficTargets=[]
 const riverside=[-226,-272]
 function resetSpots(){
+ resetVillage()
  trip=null;spots=[];nextSpot=performance.now()+28000
  for(let i=0;i<Math.min(5,2+state.today.filter(s=>s.startsWith('spot')).length);i++)addSpot(false)
 }
@@ -67,7 +68,7 @@ const visitSlot=()=>state.evening?'walkpm':'walkam'
 const walking=()=>!state.today.includes(visitSlot())
 const activeSpots=()=>walking()?spots.filter(p=>!state.today.includes('spot'+p.i)):[]
 function spotList(){
- show(title('map','Что в селе?')+'<p>На прогулке можно выбрать одну встречу днём и ещё одну вечером. Пропускать их можно без потерь.</p>'+row('film:open','camera','Кино во дворе',frames()+' из 4 кадров')+activeSpots().map(({i,x,y,k})=>row('spot:go:'+i,incidents[k][0],incidents[k][1],Math.round(hyp(x,y))+' м от дома · '+amounts(incidents[spots[i].k][4],true))).join('')+
+ show(title('map','Что в селе?')+'<p>На прогулке можно выбрать одну встречу днём и ещё одну вечером. Пропускать их можно без потерь.</p>'+row('life:list','people','Кто чем занят?','Найти родных и соседей на карте')+row('film:open','camera','Кино во дворе',frames()+' из 4 кадров')+activeSpots().map(({i,x,y,k})=>row('spot:go:'+i,incidents[k][0],incidents[k][1],Math.round(hyp(x,y))+' м от дома · '+amounts(incidents[spots[i].k][4],true))).join('')+
  (!activeSpots().length?'<p class="muted">'+(walking()?'Пока тихо. Загляните позже!':state.evening?'Обе прогулки завершены. До завтра!':'Дневная прогулка завершена. Следующая — вечером.')+'</p>'+(!walking()&&!state.evening?btn('year:evening','Дождаться вечера'):''):'')+
  row('spot:stepan','ural','Дом Степана','47 м от семейного дома')+row('spot:ride','ural','Мотопрогулка','Два Алексея и Степан')+row('spot:beach','car','Семьёй на речку','Пикник и прогулка')+row('places','house1','Места в селе')+btn('atlas','План Винного'))
 }
@@ -173,8 +174,8 @@ function worldPins(tag){
  if(trip)return
  fieldPins(tag);reelPin(tag)
  if(destination>=0){let {b}=requestInfo(destination);tag(b[1],b[2],'Поручение','talk task','year:letter:'+destination,12)}
- if(z>1.1)tag(stepan[1],stepan[2],icon('ural',24)+'Степан','landmark','spot:stepan',plan?8:z*7.6)
- if(z>.5)tag(fellow[1],fellow[2],icon('bike',26)+'Сосед Алексей','landmark','spot:ride',plan?10:z*8)
+ if(z>1.1)tag(stepan[1],stepan[2],icon('ural',24)+'Дом Степана','landmark','spot:stepan',plan?8:z*7.6)
+ if(z>.5)tag(fellow[1],fellow[2],icon('bike',26)+'Дом соседа Алексея','landmark','spot:ride',plan?10:z*8)
  let open=activeSpots()
  for(let s of open)tag(s.x,s.y,icon(incidents[s.k][0],24),'surprise','spot:open:'+s.i,10)
  $('#mapEvents').innerHTML=icon('map',25)+'На карте <b>'+open.length+'</b>'

@@ -54,13 +54,8 @@ const decor=[
  [-44,-53],[-37,-53],[-19,-47],[-8,-45],[-35,-40],[-45,-37],[-55,-39],[-66,-28],[-56,-14],[-50,-13],[-62,-6],[-55,3],[-62,14],[-49,19],[-55,21],[-51,27],[-40,27],[-34,36],[-27,36],[-20,43],[-18,49],[-29,50],[-40,53],[-11,38],[-8,51],[-12,61],[23,59],[39,58],[49,56],[58,53],[66,60],
  [-13,-12],[-12,-20],[-5,-26],[8,-32],[15,-35],[19,-30],[25,-25],[44,-9],[43,-4],[41,1],[35,4],[22,16],[16,20],[13,25],[19,20],[3,21],[-26,8],[-38,14],[-23,29],[-41,-14],[10,-60],[24,-49],[20,-56],[27,-56],[31,-44],[42,-34],[48,-36],[51,-27],[44,-29],[56,-23],[60,-14],[65,-18],[52,17],[58,21],[50,27],[37,30],[28,38],[24,34],[32,35],[61,32],[70,38],[2,44],[-72,27],[-66,36]
 ]
-const guests=[[-23.5,-6,0],[-17,2,1],[7,29,4],[43,-20,3],[5,-48,5],[3.3,12,2]]
-function peopleNow(){
- return guests.map(([x,y,k])=>{
-  let j=state.invited.indexOf('p'+k)
-  return state.won===state.day&&j>=0?[3+j*2.8,15+Math.sin(j)*1.25,k]:[x,y,k]
- })
-}
+const guests=[[-23.5,-6,0],[-17,2,1],[3.3,12,2],[60.5,49.1,3],[5,29,4],[60.7,-2.2,5]]
+const peopleNow=()=>guests.map(p=>residentPosition(p,guestKeys[p[2]]))
 const animals=[[6,-16],[21,-11],[9,12],[24,31],[-31,-17],[-33,-15],[10,-17]]
 const names={home:'Рабочая, 5',house:'Соседский двор',big:'Большое здание',shed:'Постройка',school:'Школа',shop:'Магазин',stop:'Остановка'}
 function drawMap(){
@@ -188,7 +183,6 @@ function drawMap(){
    fence([[23,-2],[23,-14],[35,-14],[35,-2],[23,-2]])
    obj(26,-9,'pig',3.3,2.5);obj(31,-8,'pig',3.7,2.8);obj(32,-4,'pig',3,2.3)
    obj(-1,11,'kennel',4.1,3.4)
-   for(let j=0;j<8;j++)oval(-1-.28*j,10+.24*Math.sin(j/2),.18,.12,j%2?'#f3d493':'#5d5447')
    for(let [x,y,k,w] of household()){
     if(k<9)continue
     let id=k===12&&!state.evening?'emptyGarage':k==9?'barn':k==10?'boar':family[k][3]
@@ -203,7 +197,7 @@ function drawMap(){
    if(state.oven)obj(3,4,'pie',2.5,2.3)
    if(state.orchard){tree(36,-1,8);tree(31,4,4);tree(26,7,4)}
    if(state.bench)obj(20,8,'bench',4,2.6)
-   for(let [x,y,k] of peopleNow())if(k>=3&&inView(x,y))obj(x,y,'person'+k,2.9,4)
+
 
   }
   decor.forEach(([x,y],i)=>tree(x,y,i+1))
@@ -263,8 +257,7 @@ function drawLabels(){
  tag(0,0,icon('heart',22)+'Рабочая, 5','home','place'+familyID,plan||z<1.65?8:10.8*z)
  for(let b of [school,shop,stopB])tag(b[1],b[2],names[b[3]],'landmark','place'+b[0],plan?6:z*(b===school?14:8))
  if(!plan&&z>=4){
-  nameplates(labels,busy)
-  for(let [x,y,k] of peopleNow())if(!state.won&&k===4)tag(x,y,state.invited.includes('p'+k)?'♥':'!','talk','meet'+k,4.3*z)
+  pinBoxes=busy.map(([x,y,w])=>[x,y-16,w/2+9,21])
  }
  if(z<.8){
   tag(-986,-720,'Винное','town','center')
@@ -297,7 +290,7 @@ function hit(x,y){
 }
 cv.onpointermove=e=>{
  let x=e.clientX,y=e.clientY,p=pointers.get(e.pointerId)
- if(!p){cv.style.cursor=hit(x,y)?'pointer':'grab';return}
+ if(!p){cv.style.cursor=hit(x,y)||!plan&&residentAtPoint(x,y)?'pointer':'grab';return}
  pointers.set(e.pointerId,[x,y])
  if(pointers.size===2){let [[a,b],[c,d]]=[...pointers.values()],l=hyp(a-c,b-d);if(dist)zoom(l/dist,(a+c)/2,(b+d)/2);dist=l;return}
  if(hyp(start[0]-x,start[1]-y)>4)moved=true
@@ -313,6 +306,7 @@ cv.onpointerup=e=>{
  if(field&&field.kind!=='board'&&hyp(u-field.x,v-field.y)<4)return fieldAction('here')
  if(field)dismissField()
  if(!plan&&z>1.6){
+  const person=residentAtPoint(x,y);if(person)return talkTo(person)
   for(let [mx,my,k] of trafficTargets)if(hyp(mx-x,my-y)<Math.max(10,z*1.4))return spotAction('spot:animal:'+k)
   for(let [a,b,k,w] of household()){
    if(away(k))continue
@@ -324,7 +318,7 @@ cv.onpointerup=e=>{
   if(hyp(u+1,v-9.7)<2.5)return familyScreen(8)
   if(u>22&&u<36&&v>-15&&v<-1)return familyScreen(10)
   if(u>7&&u<22&&v>-22&&v<4)return beds()
-  for(let [a,b,k] of peopleNow())if(hyp(u-a,v-b+2)<2.5)return meet('p'+k,k)
+
   for(let [a,b] of animals)if(hyp(u-a,v-b+1)<1.6)return toast('Ко-ко! Курица охраняет грядки от червяков.')
 
  }
@@ -347,13 +341,14 @@ document.addEventListener('keydown',e=>{
 let lastFrame=0
 function paint(t){
  requestAnimationFrame(paint)
- if(!dirty&&t-lastFrame<(walk?30:trip?45:60))return
+ if(!dirty&&t-lastFrame<(walk?30:trip?45:40))return
+ tickVillage(t)
  if(walk)tickScene(t);else ambient(t)
  lastFrame=t
  if(dirty)drawMap()
  ctx.drawImage(bg,0,0,W,H)
  if(!matchMedia('(prefers-reduced-motion: reduce)').matches||trip)drawMoving(t)
- drawLife(t);evening(t);highlightSite(t)
+ drawLife(t);updateNames();evening(t);highlightSite(t)
  if(plan||trip||z<2||matchMedia('(prefers-reduced-motion: reduce)').matches)return
  let [a,b]=project(3.6,-12.5)
  if(a>-60&&a<W+40&&b>-80&&b<H+90){

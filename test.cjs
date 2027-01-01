@@ -4,7 +4,7 @@ const read=f=>fs.readFileSync(__dirname+'/docs/'+f,'utf8')
 let ctx={console,assert,performance,document:{addEventListener:(k,f)=>ctx.clickHandler=f,createElement(){return {toDataURL:()=>"art",getContext(){return new Proxy({},{get:(o,k)=>k==="getImageData"?()=>({data:new Uint8ClampedArray(16)}):()=>{}})}}}},localStorage:{getItem:()=>null,setItem(k,v){this.value=v}},innerWidth:1200,innerHeight:800,addEventListener(){},requestAnimationFrame(){},clearTimeout(){},setTimeout(){},matchMedia:()=>({matches:false})}
 ctx.document.querySelector=()=>({addEventListener(){},close(){},showModal(){},getContext:()=>new Proxy({},{get:(o,k)=>k==="getImageData"?()=>({data:new Uint8ClampedArray(16)}):()=>{}}),classList:{toggle(){}},style:{},insertAdjacentHTML(){},setAttribute(){}})
 ctx.document.body=ctx.document.querySelector()
-let src=['map','art','view','family','year','puzzles','backup','world','results','cinema','activities','pictures','field','walk','actors','game'].map(n=>read(n+'.js')).join('\n').replace(/init\(\)\s*$/,'')
+let src=['map','art','view','family','year','puzzles','backup','world','results','cinema','activities','pictures','field','walk','routines','actors','game'].map(n=>read(n+'.js')).join('\n').replace(/init\(\)\s*$/,'')
 let tests=`
 resize();resetSpots();goHome();drawMap();update()
 let realWrite=write
@@ -51,6 +51,41 @@ function contains([x,y],poly){
 }
 assert.ok(contains(grandma,geo.lots[0][1]))
 assert.deepEqual(cast().map(p=>p.name).sort(),['Бабушка Лена','Михаил','Наталья','Юля'])
+// Run a few minutes of autonomous life in each season without any player input.
+for(const day of [1,32,62,90]){
+ state={...fresh(),day,evening:day!==1}
+ resetVillage();tickVillage(0)
+ const saved=JSON.stringify(state)
+ const activity=new Map([...everyone.keys()].map(k=>[k,new Set()]))
+ const petsAtStart=household().slice(3,9)
+ assert.equal(everyone.size,day===1?9:11)
+ for(let frame=1;frame<=800;frame++){
+  tickVillage(frame*250)
+  for(let a of everyone.values()){
+   assert.ok([a.x,a.y,a.cycle].every(Number.isFinite))
+   activity.get(a.k).add(a.mode)
+   if(a.k===4)assert.ok(contains([a.x,a.y],geo.lots[0][1]))
+  }
+  assert.ok(metres(household()[8],[-1,11])<3.1)
+  if(frame%40===0)drawLife(frame*250)
+ }
+ for(let [k,modes] of activity){
+  assert.ok(modes.has('step')&&modes.size>=3,'No independent task '+k)
+ }
+ for(let p of petsAtStart)assert.ok(petsNow.has(p[2])&&petsNow.get(p[2]).next>=0)
+ assert.equal(JSON.stringify(state),saved)
+ const person=present(3),before=[person.x,person.y]
+ direct('guest',1)
+ for(let n=1;n<=20;n++)tickVillage(lastVillageTime+250)
+ assert.deepEqual([person.x,person.y],before)
+ assert.deepEqual(aim('guest',1).slice(0,2),before)
+ dismissField()
+ assert.equal(JSON.stringify(state),saved)
+}
+resetVillage();state=fresh()
+console.log('OK: idle routines in four seasons, home boundaries, meeting targets, no economy changes.')
+
+
 for(let evening of [false,true])for(let id of Object.keys(actions())){
  state={...fresh(),evening,energy:4,food:10,heart:10,wood:10,won:1,day:4}
  let camera=[x0,y0,z],before=JSON.stringify(state)

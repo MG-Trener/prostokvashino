@@ -16,14 +16,14 @@ const family=[
 const household=()=>[
  [-12,8,0,3.25], [8.6,4.2,1,3.2], [15,11,2,2.6], [9.6,11.8,3,3.8],[-3,5,4,2.1],[7,-10,5,2.1],[-14.3,3,6,2.3],[18,6,7,2.1],
  [-3.9,10.6,8,3.2],[9,-17,9,5.8],[28,-4,10,4.6],[1,-21,11,8.2],[-10,3,12,8.3]
-]
+].map(p=>p[2]<3?residentPosition(p,p[2]):livePet(p))
 const fed=i=>state.used.includes(i)
 const workCost=i=>i==11?[0]:i==10?[0,1]:i<3?[1]:[0]
 function familyScreen(i){
  if(away(i))return city(i)
  let [n,task,s,k,reward]=family[i],cost=workCost(i),gain=[i===11?Math.min(2+Number(earned(9,1)),maxEnergy()-state.energy):0,...reward]
  gain=familyBonus(i,gain,true)
- show(title(k,n)+'<p>'+[
+ show(title(k,n)+(i<3?currentTask(i):'')+'<p>'+[
  'Вместе с Натальей ведёт огород, разводит кур и свиней. Если нужны доски, у Алексея всегда есть идея.',
  'Вместе с Алексеем заботится об огороде и животных. Хочет испечь пироги к приезду родных.',
  'Дочка Натальи и Алексея. Художница, затейница и лучшая подруга Эльзы.',

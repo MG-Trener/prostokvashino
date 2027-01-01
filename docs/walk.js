@@ -7,10 +7,10 @@ const cast=()=>[
 ]
 function roster(){
  $('#roster').innerHTML=family.slice(0,3).map(([name,,,key],i)=>
-  '<button data-act="portrait:'+i+'">'+icon(key,23)+'<span>'+name+'<small>'+(away(i)?i?'В школе':'На СТО':'Во дворе')+'</small></span></button>').join('')
+  '<button data-act="portrait:'+i+'">'+icon(key,23)+'<span>'+name+'<small id="status'+i+'">'+(away(i)?i?'В школе':'На СТО':'Во дворе')+'</small></span></button>').join('')
 }
 function locatePerson(i){
- if(away(i))return city(i)
+ dismissField();if(away(i))return city(i)
  dlg.close();if(compact)fold(true)
  plan=false;showMode();focusAt(...household()[i].slice(0,2),Math.max(15,startZoom()))
 }
@@ -116,20 +116,14 @@ function villagePath(from,to){
 }
 function stepsFor({actor,to}){
  let {x,y}=actor,[u,v]=to
- const path=[[x,y]],gate=[-7,8.6],outside=[-9,12]
- const visitor=actor.k>=3&&x<-13
- if(hyp(u,v)>49){
-  if(visitor)path.push(...villagePath([x,y],to))
-  else path.push([2,6],gate,outside,...villagePath(outside,to))
- }else{
-  if(visitor)path.push(outside,gate)
-  else if(u<-13||v>23||v<-35)path.push([1,6],gate,outside)
-  else if(v<-3&&u<8)path.push([8,6],[8,-11])
-  else if(x<0&&u>4)path.push(gate,[1,6])
-  else if(x>5&&u<0)path.push([2,6])
-  else if(u>10&&x<7)path.push([8,6])
-  if(v<0&&u>8)path.push([9,3],[9,v])
-  if(metres(path[0],to)<3)path.push([x+1,y+2])
+ const start=[x,y],path=[start]
+ const nearest=p=>Object.keys(places).reduce((best,key)=>metres(places[key],p)<metres(places[best],p)?key:best,'yard')
+ const far=hyp(u,v)>130
+ const from=nearest(start),target=far?'drive':nearest(to)
+ if(from!==target)path.push(places[from],...pathBetween(from,target).map(n=>places[n]))
+ if(far)path.push(...villagePath(places.drive,to))
+ else {
+  if(metres(start,to)<2.5)path.push([x+1,y+2])
   path.push(to)
  }
  return route(path.filter((p,i)=>!i||metres(p,path[i-1])>.05))

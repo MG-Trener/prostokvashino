@@ -29,6 +29,7 @@ function write(log){
  update()
 }
 function update(){
+ syncVillage()
  atlas(mini);
  $('#bar').innerHTML='<button id="brand" class="panel flex" data-act="home">'+icon('house0',53)+'<div><b>Простоквашино</b><small>'+svg('pin',14)+'Винное · '+timeOfYear()+'</small></div></button>'+
  '<div class="panel" id="stock">'+costKeys.map((k,i)=>'<button data-act="stock" title="'+resNames[i]+'">'+icon(resIcons[i],29)+state[k]+(i===0?'<span>/'+maxEnergy()+'</span>':'')+'</button>').join('')+'</div>'+
@@ -106,7 +107,7 @@ function shortage(c){
 }
 function meet(id,k){
  let [n,role,text,task,gain]=villagers[k],done=state.invited.includes(id)
- show(title('person'+k,n)+'<div class="cap">'+role+'</div><p>«'+(done?'Увидимся на Рабочей, 5! Я уже запомнил'+([1,2,5].includes(k)?'а':'')+' дорогу.':text)+'»</p>'+
+ show(title('person'+k,n)+currentTask(guestKeys[k])+'<div class="cap">'+role+'</div><p>«'+(done?'Увидимся на Рабочей, 5! Я уже запомнил'+([1,2,5].includes(k)?'а':'')+' дорогу.':text)+'»</p>'+
  (done?btn('people','Другие гости'):('<p class="muted">Помогите и пригласите в гости на Рабочую, 5.</p>'+row('invite'+k,'heart',task,displayChange([1],gain))))+btn('visit'+k,'Показать на карте','green'))
 }
 function invite(k){
@@ -175,6 +176,7 @@ document.addEventListener('click',e=>{
  let act=e.target.closest('[data-act]')?.dataset.act
  if(!act)return
  if(walk){if(act==='skip')endScene();return}
+ if(act.startsWith('life:')){dismissField();return act==='life:list'?villageList():showResident(Number(act.split(':')[1]))}
  if(act.startsWith('portrait:'))return locatePerson(Number(act.split(':')[1]))
  if(act.startsWith('film:'))$('#toast').hidden=true
  if(act.startsWith('field:'))return fieldAction(...act.split(':').slice(1))

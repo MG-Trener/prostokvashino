@@ -185,9 +185,9 @@ function icon(k,w=28){return '<img draggable="false" alt="" width="'+w+'" src="'
 
 
 // Семья и подворье на Рабочей
-const heroColors=['#327eae','#d65a41','#8558b4','#379888','#8b5b96','#39765c']
-for(let k=0;k<6;k++)sprite('hero'+k,30,40,(R,L,E,B)=>{
- let c=heroColors[k],hair=['#683c29','#89452a','#9b5729','#774026','#c5c4c3','#553a2a'][k],f=k!=0&&k!=5
+const heroColors=['#327eae','#d65a41','#8558b4','#379888','#8b5b96','#39765c','#d89924','#8f4e3b','#c45983','#4e576b','#167969','#6a5dba','#b7434a','#447a97','#e49d25','#348659']
+for(let k=0;k<heroColors.length;k++)sprite('hero'+k,30,40,(R,L,E,B)=>{
+ let c=heroColors[k],hair=['#683c29','#89452a','#9b5729','#774026','#c5c4c3','#553a2a','#392c25','#9b806a','#542e25','#753829','#453336','#47251e','#874932','#25202a','#8a512e','#a9a3a1'][k],f=[1,2,3,4,8,11,14].includes(k)
  B(7,31,7,8,'#385684');B(16,31,7,8,'#385684');R(6,37,8,3,ink);R(16,37,8,3,ink)
  if(f){E(15,16,13,12,ink);E(15,16,12,11,hair)}
  B(6,21,18,13,c);B(3,23,5,10,'#f3af74');B(22,23,5,10,'#f3af74')
@@ -200,7 +200,10 @@ for(let k=0;k<6;k++)sprite('hero'+k,30,40,(R,L,E,B)=>{
  if(k===2){for(let a of [4,25]){E(a,11,4,5,hair);R(a-2,5,5,4,'#e6405e');R(a-1,6,2,2,'#ffbd7d')}}
  if(k===4){E(14,5,6,5,hair);for(let a of [7,17]){B(a,13,6,6,'#ffe0ab');R(a+2,14,2,3,dark)}R(13,15,4,1,ink)}
  if(k===0){E(14,6,10,5,ink);E(14,6,9,4,'#3676a6');R(2,7,25,3,ink);R(2,7,25,2,'#64aed8')}
- if(k===5)R(12,18,6,1,hair)
+ if([5,6,9,15].includes(k))R(11,18,8,2,hair)
+ if([6,10,12,14].includes(k)){B(5,1,19,7,k===6?'#f9d068':c);B(2,6,26,4,k===6?'#ffde91':'#f6dfb0')}
+ if([7,9,13].includes(k)){B(5,0,20,8,c);R(4,7,22,2,ink);R(7,3,15,2,'#ffc16a')}
+ if(k===8){for(let x of [2,23]){B(x,13,5,11,hair);R(x,20,5,2,c)}}
  if(k===1||k===3){E(21,6,3,3,'#fff4bc');R(20,5,3,3,c)}
 })
 sprite('family',62,44,(R,L,E,B,D)=>{D('hero0',1,1);D('hero1',31,1);D('hero2',18,12,25,32)})
@@ -279,6 +282,7 @@ sprite('rex',34,34,(R,L,E,B)=>{
 art.person0=art.hero5
 art.person1=art.hero3
 art.person2=art.hero4
+for(let i=3;i<6;i++)art["person"+i]=art["hero"+(i+3)]
 sprite('bench',36,25,(R,L,E,B)=>{
  for(let x of [4,28])B(x,3,4,22,'#985d32')
  for(let y of [2,8,15]){B(1,y,34,6,'#d68843');R(2,y+1,32,1,'#ffcc77')}
